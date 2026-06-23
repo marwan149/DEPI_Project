@@ -37,7 +37,7 @@ def setup_logging(log_dir: str = "logs", level: str = "INFO") -> logging.Logger:
 
 def get_project_root() -> Path:
     """Get project root directory"""
-    return Path(__file__).parent.parent
+    return Path(__file__).resolve().parent.parent.parent
 
 def get_data_dir(subdir: str = None) -> Path:
     """Get data directory path"""

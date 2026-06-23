@@ -1,5 +1,5 @@
 // Dashboard JavaScript
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = 'http://localhost:8000/api/v1';
 
 let charts = {};
 
@@ -19,7 +19,7 @@ async function apiCall(endpoint, method = 'GET', data = null) {
         return response.data;
     } catch (error) {
         console.error('API Error:', error);
-        showError('Failed to fetch data. Make sure the backend API is running on port 5000.');
+        showError('Failed to fetch data. Make sure the backend API is running on port 8000.');
         throw error;
     }
 }

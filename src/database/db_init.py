@@ -332,8 +332,9 @@ class StudentDatabase:
 
 def main():
     """Main execution function"""
-    db_path = r'D:\Project\database\student_performance.db'
-    csv_path = r'D:\Project\data\student_bigdata_processed.csv'
+    from utils.paths import PathManager
+    db_path = str(PathManager.database() / 'student_performance.db')
+    csv_path = str(PathManager.processed_data() / 'student_bigdata_processed.csv')
     
     # Initialize database
     db = StudentDatabase(db_path)

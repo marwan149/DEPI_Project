@@ -12,7 +12,6 @@ Project/
 ├── 📁 src/                          # Source code (main application)
 │   ├── 📁 backend/
 │   │   ├── main.py                  # FastAPI application entry point
-│   │   ├── app.py                   # Legacy Flask app (reference)
 │   │   └── config.py                # Configuration management
 │   │
 │   ├── 📁 routers/                  # API route handlers

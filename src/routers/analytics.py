@@ -3,7 +3,7 @@ Analytics API Router
 Advanced analytics and insights endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func, and_, desc
 from typing import List
@@ -182,4 +182,175 @@ async def get_performance_distribution(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve performance distribution"
+        )
+
+@router.get("/top-performers-by-subject/{subject_name}", response_model=List[dict], summary="Get top performers by subject")
+async def get_top_performers_by_subject(
+    subject_name: str,
+    limit: int = 10,
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> List[dict]:
+    """Get top performing students in a specific subject"""
+    try:
+        query = db.query(
+            Student.student_id,
+            Student.name,
+            Student.grade_level,
+            func.avg(Score.score).label('average_score'),
+            func.count(Score.score_id).label('assessments')
+        ).join(Score, Student.student_id == Score.student_id).join(
+            Subject, Score.subject_id == Subject.subject_id
+        ).filter(Subject.subject_name == subject_name).group_by(
+            Student.student_id, Student.name, Student.grade_level
+        ).order_by(desc('average_score')).limit(limit).all()
+        
+        result = []
+        for student_id, name, grade_level, avg_score, assessments in query:
+            result.append({
+                "student_id": student_id,
+                "name": name,
+                "grade_level": grade_level,
+                "average_score": round(avg_score, 2) if avg_score else 0,
+                "assessments": assessments
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Error getting top performers by subject: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve top performers by subject"
+        )
+
+@router.get("/trends/attendance", response_model=List[dict], summary="Get attendance trends")
+async def get_attendance_trends(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> List[dict]:
+    """Get attendance trends over time"""
+    try:
+        query = db.query(
+            Attendance.month,
+            func.avg(Attendance.attendance_rate).label('avg_attendance'),
+            func.min(Attendance.attendance_rate).label('min_attendance'),
+            func.max(Attendance.attendance_rate).label('max_attendance'),
+            func.count(Attendance.student_id.distinct()).label('total_students')
+        ).group_by(Attendance.month).order_by(Attendance.month).all()
+        
+        result = []
+        for month, avg_att, min_att, max_att, total_students in query:
+            result.append({
+                "month": month,
+                "avg_attendance": round(avg_att, 2) if avg_att else 0,
+                "min_attendance": round(min_att, 2) if min_att else 0,
+                "max_attendance": round(max_att, 2) if max_att else 0,
+                "total_students": total_students or 0
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Error getting attendance trends: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve attendance trends"
+        )
+
+@router.get("/trends/scores", response_model=List[dict], summary="Get score trends")
+async def get_score_trends(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> List[dict]:
+    """Get score trends over time"""
+    try:
+        query = db.query(
+            Score.month,
+            func.avg(Score.score).label('average_score'),
+            func.count(Score.score_id).label('students_assessed')
+        ).group_by(Score.month).order_by(Score.month).all()
+        
+        result = []
+        for month, avg_score, students_assessed in query:
+            result.append({
+                "month": month,
+                "average_score": round(avg_score, 2) if avg_score else 0,
+                "students_assessed": students_assessed or 0
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Error getting score trends: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve score trends"
+        )
+
+@router.get("/grade-levels", response_model=List[dict], summary="Get grade level statistics")
+async def get_grade_level_stats(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> List[dict]:
+    """Get statistics by grade level"""
+    try:
+        query = db.query(
+            Student.grade_level,
+            func.count(Student.student_id.distinct()).label('total_students'),
+            func.avg(Score.score).label('avg_score'),
+            func.avg(Attendance.attendance_rate).label('avg_attendance')
+        ).join(Score, Student.student_id == Score.student_id).join(
+            Attendance, Student.student_id == Attendance.student_id
+        ).group_by(Student.grade_level).order_by(Student.grade_level).all()
+        
+        result = []
+        for grade_level, total_students, avg_score, avg_attendance in query:
+            result.append({
+                "grade_level": grade_level,
+                "total_students": total_students or 0,
+                "avg_score": round(avg_score, 2) if avg_score else 0,
+                "avg_attendance": round(avg_attendance, 2) if avg_attendance else 0
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Error getting grade level statistics: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve grade level statistics"
+        )
+
+@router.get("/search-students", response_model=List[dict], summary="Search students")
+async def search_students(
+    q: str = Query(..., min_length=2, description="Search query (name or student ID)"),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+) -> List[dict]:
+    """Search students by name or student ID"""
+    try:
+        query_pattern = f"%{q}%"
+        
+        results = db.query(
+            Student.student_id,
+            Student.name,
+            Student.grade_level,
+            Student.performance_category
+        ).filter(
+            (Student.name.ilike(query_pattern)) | 
+            (Student.student_id.astext == q)
+        ).limit(20).all()
+        
+        result = []
+        for student_id, name, grade_level, perf_category in results:
+            result.append({
+                "student_id": student_id,
+                "name": name,
+                "grade_level": grade_level,
+                "performance_category": perf_category
+            })
+        
+        return result
+    except Exception as e:
+        logger.error(f"Error searching students: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to search students"
         )

@@ -27,6 +27,12 @@ async def lifespan(app: FastAPI):
     """Handle startup and shutdown events"""
     # Startup
     logger.info("🚀 Starting Student Performance Dashboard API v2.0")
+    
+    # Create necessary directories
+    for dir_path in [settings.DATA_DIR, settings.DATABASE_DIR, settings.REPORTS_DIR, settings.VISUALIZATIONS_DIR]:
+        dir_path.mkdir(parents=True, exist_ok=True)
+        logger.info(f"✓ Directory ensured: {dir_path}")
+    
     # Create database tables
     Base.metadata.create_all(bind=engine)
     logger.info("✓ Database tables initialized")

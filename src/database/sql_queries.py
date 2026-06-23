@@ -449,7 +449,8 @@ class SQLQueries:
 
 def main():
     """Main execution function - run sample queries"""
-    db_path = r'D:\Project\database\student_performance.db'
+    from utils.paths import PathManager
+    db_path = str(PathManager.database() / 'student_performance.db')
     queries = SQLQueries(db_path)
     queries.connect()
     

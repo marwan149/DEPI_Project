@@ -230,14 +230,15 @@ class DataPreprocessor:
 
 def main():
     """Main execution function"""
+    from utils.paths import PathManager
     # Initialize preprocessor
-    preprocessor = DataPreprocessor(r'D:\Project\data\student_bigdata.csv')
+    preprocessor = DataPreprocessor(str(PathManager.raw_data() / 'student_bigdata.csv'))
     
     # Run preprocessing pipeline
     processed_data = preprocessor.preprocess()
     
     # Save processed data
-    output_path = r'D:\Project\data\student_bigdata_processed.csv'
+    output_path = str(PathManager.processed_data() / 'student_bigdata_processed.csv')
     preprocessor.save_processed_data(output_path)
     
     # Print summary
