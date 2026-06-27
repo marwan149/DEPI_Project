@@ -9,8 +9,8 @@ from pathlib import Path
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from data_processing.preprocessor import DataPreprocessor
-from database.db_init import StudentDatabase
+from src.data_processing.preprocessor import DataPreprocessor
+from src.database.db_init import StudentDatabase
 from src.utils import PathManager
 from src.cli.common import print_header, print_step, print_success, print_error
 import logging
