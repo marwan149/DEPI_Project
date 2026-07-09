@@ -42,7 +42,7 @@ class StudentDatabase:
         logger.info("Creating database schema...")
         
         # Drop existing tables if they exist
-        tables_to_drop = ['attendance', 'scores', 'students', 'subjects']
+        tables_to_drop = ['attendance', 'scores', 'performance_summary', 'students', 'subjects']
         for table in tables_to_drop:
             self.cursor.execute(f'DROP TABLE IF EXISTS {table}')
         
@@ -58,7 +58,8 @@ class StudentDatabase:
                 extracurricular_activities INTEGER,
                 performance_category TEXT,
                 gpa_category TEXT,
-                created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         ''')
         
@@ -81,6 +82,7 @@ class StudentDatabase:
                 date DATE NOT NULL,
                 month TEXT,
                 year INTEGER,
+                created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (student_id) REFERENCES students(student_id),
                 FOREIGN KEY (subject_id) REFERENCES subjects(subject_id)
             )
@@ -98,6 +100,7 @@ class StudentDatabase:
                 date DATE NOT NULL,
                 month TEXT,
                 year INTEGER,
+                created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (student_id) REFERENCES students(student_id)
             )
         ''')
@@ -109,9 +112,13 @@ class StudentDatabase:
                 student_id INTEGER NOT NULL,
                 average_score REAL,
                 gpa REAL,
+                highest_score REAL,
+                lowest_score REAL,
+                attendance_rate REAL,
                 performance_level TEXT,
                 month TEXT,
                 year INTEGER,
+                updated_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (student_id) REFERENCES students(student_id)
             )
         ''')
@@ -286,8 +293,11 @@ class StudentDatabase:
             'CREATE INDEX IF NOT EXISTS idx_student_id ON students(student_id)',
             'CREATE INDEX IF NOT EXISTS idx_scores_student ON scores(student_id)',
             'CREATE INDEX IF NOT EXISTS idx_scores_subject ON scores(subject_id)',
+            'CREATE INDEX IF NOT EXISTS idx_scores_student_subject ON scores(student_id, subject_id)',
             'CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance(student_id)',
+            'CREATE INDEX IF NOT EXISTS idx_attendance_student_month ON attendance(student_id, month)',
             'CREATE INDEX IF NOT EXISTS idx_performance_student ON performance_summary(student_id)',
+            'CREATE INDEX IF NOT EXISTS idx_performance_student_month ON performance_summary(student_id, month)',
         ]
         
         for index_sql in indexes:

@@ -22,10 +22,80 @@ class DataPreprocessor:
         self.df = None
         self.original_shape = None
         
-    def load_data(self):
-        """Load CSV data"""
-        logger.info(f"Loading data from {self.csv_path}")
-        self.df = pd.read_csv(self.csv_path)
+    def _handle_missing_values_chunk(self, chunk):
+        """Handle missing values for an individual data chunk"""
+        score_columns = ['Math_score', 'Physics_score', 'Chemistry_score', 
+                        'Biology_score', 'English_score', 'CS_score']
+        for col in score_columns:
+            if col in chunk.columns:
+                chunk[col] = chunk[col].fillna(chunk[col].median())
+        if 'attendance' in chunk.columns:
+            chunk['attendance'] = chunk['attendance'].fillna(chunk['attendance'].mean())
+        if 'study_hours_per_week' in chunk.columns:
+            chunk['study_hours_per_week'] = chunk['study_hours_per_week'].fillna(chunk['study_hours_per_week'].median())
+        if 'class_participation' in chunk.columns:
+            chunk['class_participation'] = chunk['class_participation'].fillna(chunk['class_participation'].mean())
+        if 'assignment_completion_rate' in chunk.columns:
+            chunk['assignment_completion_rate'] = chunk['assignment_completion_rate'].fillna(chunk['assignment_completion_rate'].mean())
+        if 'library_visits_per_month' in chunk.columns:
+            chunk['library_visits_per_month'] = chunk['library_visits_per_month'].fillna(chunk['library_visits_per_month'].median())
+        if 'extracurricular_activities' in chunk.columns:
+            chunk['extracurricular_activities'] = chunk['extracurricular_activities'].fillna(chunk['extracurricular_activities'].median())
+        if 'age' in chunk.columns:
+            if not chunk['age'].mode().empty:
+                chunk['age'] = chunk['age'].fillna(chunk['age'].mode()[0])
+        if 'grade_level' in chunk.columns:
+            if not chunk['grade_level'].mode().empty:
+                chunk['grade_level'] = chunk['grade_level'].fillna(chunk['grade_level'].mode()[0])
+        if 'socioeconomic_status' in chunk.columns:
+            if not chunk['socioeconomic_status'].mode().empty:
+                chunk['socioeconomic_status'] = chunk['socioeconomic_status'].fillna(chunk['socioeconomic_status'].mode()[0])
+        if 'date' in chunk.columns:
+            chunk['date'] = chunk['date'].fillna(str(datetime.now().date()))
+        return chunk
+
+    def _categorize_performance_chunk(self, chunk):
+        """Categorize performance for an individual data chunk"""
+        if 'average_score' in chunk.columns:
+            def categorize(score):
+                if score >= 70:
+                    return 'High'
+                elif score >= 50:
+                    return 'Medium'
+                else:
+                    return 'Low'
+            chunk['performance_category'] = chunk['average_score'].apply(categorize)
+        if 'GPA' in chunk.columns:
+            def categorize_gpa(gpa):
+                if gpa >= 3.0:
+                    return 'Excellent'
+                elif gpa >= 2.5:
+                    return 'Good'
+                elif gpa >= 2.0:
+                    return 'Average'
+                else:
+                    return 'Below Average'
+            chunk['gpa_category'] = chunk['GPA'].apply(categorize_gpa)
+        return chunk
+
+    def _clean_chunk(self, chunk):
+        """Clean one CSV chunk before concatenating it into the full DataFrame"""
+        chunk = chunk.copy()
+        chunk = self._handle_missing_values_chunk(chunk)
+        chunk = self._categorize_performance_chunk(chunk)
+        chunk = chunk.drop_duplicates()
+        return chunk
+
+    def load_data(self, chunksize=5000):
+        """Load CSV data in chunks and clean each chunk independently"""
+        logger.info(f"Loading data from {self.csv_path} with chunksize={chunksize}")
+        chunks = []
+        for chunk_index, chunk in enumerate(pd.read_csv(self.csv_path, chunksize=chunksize), start=1):
+            cleaned_chunk = self._clean_chunk(chunk)
+            chunks.append(cleaned_chunk)
+            logger.info(f"Processed chunk {chunk_index}: {len(cleaned_chunk)} rows")
+        self.df = pd.concat(chunks, ignore_index=True) if chunks else pd.DataFrame()
+        self.remove_duplicates()
         self.original_shape = self.df.shape
         logger.info(f"Data loaded: {self.original_shape[0]} rows, {self.original_shape[1]} columns")
         return self.df
@@ -33,52 +103,7 @@ class DataPreprocessor:
     def handle_missing_values(self):
         """Handle missing values using appropriate strategies"""
         logger.info("Handling missing values...")
-        
-        # For numeric scores, fill with column median
-        score_columns = ['Math_score', 'Physics_score', 'Chemistry_score', 
-                        'Biology_score', 'English_score', 'CS_score']
-        for col in score_columns:
-            if col in self.df.columns:
-                self.df[col].fillna(self.df[col].median(), inplace=True)
-        
-        # For attendance, fill with mean
-        if 'attendance' in self.df.columns:
-            self.df['attendance'].fillna(self.df['attendance'].mean(), inplace=True)
-        
-        # For study hours, fill with median
-        if 'study_hours_per_week' in self.df.columns:
-            self.df['study_hours_per_week'].fillna(self.df['study_hours_per_week'].median(), inplace=True)
-        
-        # For class participation, fill with mean
-        if 'class_participation' in self.df.columns:
-            self.df['class_participation'].fillna(self.df['class_participation'].mean(), inplace=True)
-        
-        # For assignment completion rate, fill with mean
-        if 'assignment_completion_rate' in self.df.columns:
-            self.df['assignment_completion_rate'].fillna(self.df['assignment_completion_rate'].mean(), inplace=True)
-        
-        # For library visits, fill with median
-        if 'library_visits_per_month' in self.df.columns:
-            self.df['library_visits_per_month'].fillna(self.df['library_visits_per_month'].median(), inplace=True)
-        
-        # For extracurricular activities, fill with median
-        if 'extracurricular_activities' in self.df.columns:
-            self.df['extracurricular_activities'].fillna(self.df['extracurricular_activities'].median(), inplace=True)
-        
-        # For age and grade level, fill with mode
-        if 'age' in self.df.columns:
-            self.df['age'].fillna(self.df['age'].mode()[0], inplace=True)
-        if 'grade_level' in self.df.columns:
-            self.df['grade_level'].fillna(self.df['grade_level'].mode()[0], inplace=True)
-        
-        # For socioeconomic status, fill with mode
-        if 'socioeconomic_status' in self.df.columns:
-            self.df['socioeconomic_status'].fillna(self.df['socioeconomic_status'].mode()[0], inplace=True)
-        
-        # For date, fill with today's date
-        if 'date' in self.df.columns:
-            self.df['date'].fillna(str(datetime.now().date()), inplace=True)
-        
+        self.df = self._handle_missing_values_chunk(self.df)
         logger.info(f"Missing values handled. Remaining: {self.df.isnull().sum().sum()}")
         return self.df
     
@@ -105,12 +130,12 @@ class DataPreprocessor:
         for col in numeric_cols:
             if col in self.df.columns:
                 self.df[col] = pd.to_numeric(self.df[col], errors='coerce')
-                self.df[col].fillna(0, inplace=True)
+                self.df[col] = self.df[col].fillna(0)
         
         # Convert date to datetime
         if 'date' in self.df.columns:
             self.df['date'] = pd.to_datetime(self.df['date'], errors='coerce')
-            self.df['date'].fillna(pd.Timestamp(datetime.now().date()), inplace=True)
+            self.df['date'] = self.df['date'].fillna(pd.Timestamp(datetime.now().date()))
         
         logger.info("Data types validated")
         return self.df
@@ -118,31 +143,7 @@ class DataPreprocessor:
     def categorize_performance(self):
         """Categorize student performance as High, Medium, Low"""
         logger.info("Categorizing performance levels...")
-        
-        if 'average_score' in self.df.columns:
-            def categorize(score):
-                if score >= 70:
-                    return 'High'
-                elif score >= 50:
-                    return 'Medium'
-                else:
-                    return 'Low'
-            
-            self.df['performance_category'] = self.df['average_score'].apply(categorize)
-        
-        if 'GPA' in self.df.columns:
-            def categorize_gpa(gpa):
-                if gpa >= 3.0:
-                    return 'Excellent'
-                elif gpa >= 2.5:
-                    return 'Good'
-                elif gpa >= 2.0:
-                    return 'Average'
-                else:
-                    return 'Below Average'
-            
-            self.df['gpa_category'] = self.df['GPA'].apply(categorize_gpa)
-        
+        self.df = self._categorize_performance_chunk(self.df)
         logger.info("Performance categories added")
         return self.df
     
@@ -193,11 +194,8 @@ class DataPreprocessor:
         logger.info("="*50)
         
         self.load_data()
-        self.handle_missing_values()
-        self.remove_duplicates()
         self.validate_data_types()
         self.normalize_scores()
-        self.categorize_performance()
         self.ensure_data_quality()
         
         logger.info("="*50)

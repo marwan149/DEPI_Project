@@ -91,6 +91,25 @@ A complete modernized Student Performance Dashboard system with cutting-edge tec
 | **Visualization** | Plotly, Matplotlib | Latest |
 | **CI/CD** | GitHub Actions | - |
 
+## ⚡ Airflow and ETL
+
+A reusable ETL pipeline now lives in [pipeline/etl.py](pipeline/etl.py) and is exposed through an Airflow DAG at [dags/student_pipeline_dag.py](dags/student_pipeline_dag.py).
+
+### Run the pipeline locally
+
+```bash
+pip install -r requirements.txt
+python -m pipeline.etl
+```
+
+### Run Airflow locally
+
+```bash
+docker compose up -d airflow-webserver airflow-scheduler
+```
+
+Then open http://localhost:8080 with the default credentials `admin/admin`.
+
 ## � Quick Start
 
 ### Prerequisites
@@ -178,6 +197,9 @@ docker-compose logs -f backend
 - `GET /api/v1/performance/trends/monthly` - Monthly trends
 - `GET /api/v1/performance/engagement-metrics` - Engagement metrics
 - `GET /api/v1/performance/correlation-analysis` - Correlation analysis
+
+#### Warehouse
+- `GET /api/v1/warehouse/overview` - Curated warehouse aggregates for analytics dashboards
 
 ## �📁 Project Structure
 

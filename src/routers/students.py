@@ -21,6 +21,7 @@ from schemas.responses import (
 )
 from routers.auth import get_current_user
 from config import settings
+from utils.cache import cache_invalidate
 
 logger = logging.getLogger(__name__)
 
@@ -100,6 +101,8 @@ async def create_student(
         db.add(db_student)
         db.commit()
         db.refresh(db_student)
+        cache_invalidate(prefix="analytics")
+        cache_invalidate(prefix="performance")
         
         logger.info(f"Student created: {db_student.student_id}")
         
@@ -139,6 +142,8 @@ async def update_student(
         db.add(db_student)
         db.commit()
         db.refresh(db_student)
+        cache_invalidate(prefix="analytics")
+        cache_invalidate(prefix="performance")
         
         logger.info(f"Student updated: {student_id}")
         
@@ -173,6 +178,8 @@ async def delete_student(
         
         db.delete(db_student)
         db.commit()
+        cache_invalidate(prefix="analytics")
+        cache_invalidate(prefix="performance")
         
         logger.info(f"Student deleted: {student_id}")
     except HTTPException:

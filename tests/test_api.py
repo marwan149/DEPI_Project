@@ -7,11 +7,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from database.db_init import StudentDatabase
+from backend.main import app
+
 # Note: Import paths assume tests are run from project root
 # Adjust paths based on your project structure
 
-# Mock client setup
-client = TestClient(None)  # Will be initialized in conftest
+# Shared test client backed by the real FastAPI app
+client = TestClient(app)
 
 def test_health_check():
     """Test health check endpoint"""
@@ -102,6 +105,23 @@ def test_get_performance_distribution():
     assert "average_40_59" in data
     assert "poor_below_40" in data
 
+
+def test_warehouse_overview_endpoint():
+    """Warehouse overview endpoint should return aggregate metrics."""
+    login_response = client.post("/api/v1/auth/login", json={
+        "username": "testuser",
+        "password": "testpass"
+    })
+    token = login_response.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = client.get("/api/v1/warehouse/overview", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert "total_students" in data
+    assert "total_subjects" in data
+    assert "average_score" in data
+
 @pytest.fixture(scope="session")
 def test_db():
     """Create test database"""
@@ -121,3 +141,26 @@ def reset_db(test_db):
     for table in reversed(Base.metadata.sorted_tables):
         test_db.execute(table.delete())
     test_db.commit()
+
+
+def test_create_indexes_includes_composite_join_indexes(tmp_path):
+    """Composite indexes should be created for the main join-heavy tables."""
+    db_path = tmp_path / "test_student_performance.db"
+    db = StudentDatabase(str(db_path))
+
+    db.connect()
+    db.create_schema()
+    db.create_indexes()
+
+    db.cursor.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='scores'")
+    score_indexes = {row[0] for row in db.cursor.fetchall()}
+    db.cursor.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='attendance'")
+    attendance_indexes = {row[0] for row in db.cursor.fetchall()}
+    db.cursor.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='performance_summary'")
+    summary_indexes = {row[0] for row in db.cursor.fetchall()}
+
+    assert "idx_scores_student_subject" in score_indexes
+    assert "idx_attendance_student_month" in attendance_indexes
+    assert "idx_performance_student_month" in summary_indexes
+
+    db.close()

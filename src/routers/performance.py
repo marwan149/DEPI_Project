@@ -12,6 +12,7 @@ import logging
 from database.connection import get_db
 from database.models import Student, Score, Attendance, Subject
 from routers.auth import get_current_user
+from utils.cache import cached
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,7 @@ async def get_student_performance(
         )
 
 @router.get("/trends/monthly", response_model=List[dict], summary="Get monthly trends")
+@cached(lambda db, current_user: "performance:monthly_trends")
 async def get_monthly_trends(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)

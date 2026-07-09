@@ -48,10 +48,12 @@ python-dotenv>=1.1.1
 python-dateutil>=2.9.0.post0
 pytz>=2025.2
 requests>=2.32.5
+cachetools>=5.3.0
 
 # Monitoring & Logging
 python-json-logger>=3.3.0
 sentry-sdk>=2.35.0
+apache-airflow>=2.9.0
 
 # Code Quality
 black>=25.1.0

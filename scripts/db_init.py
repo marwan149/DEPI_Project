@@ -6,12 +6,14 @@ Database initialization and management script
 import sys
 from pathlib import Path
 
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+# Add project root and src to path
+project_root = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(project_root))
+sys.path.insert(0, str(project_root / "src"))
 
-from src.database.connection import engine
-from src.database.models import Base
-from src.cli.common import print_header, print_step, print_success, print_error
+from database.connection import engine
+from database.models import Base
+from cli.common import print_header, print_step, print_success, print_error
 import logging
 
 logging.basicConfig(level=logging.INFO)

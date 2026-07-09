@@ -1,266 +1,245 @@
-// Dashboard JavaScript
-const API_BASE = 'http://localhost:8000/api/v1';
-
+﻿const API_BASE = 'http://localhost:8000/api/v1';
 let charts = {};
+let studentsCache = [];
 
-// Utility function for API calls
 async function apiCall(endpoint, method = 'GET', data = null) {
     try {
-        const config = {
+        const token = localStorage.getItem('access_token');
+        const headers = { 'Content-Type': 'application/json' };
+        if (token) {
+            headers.Authorization = `Bearer ${token}`;
+        }
+
+        const response = await axios({
             method,
             url: `${API_BASE}${endpoint}`,
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        };
-        if (data) config.data = data;
-        
-        const response = await axios(config);
+            headers,
+            data
+        });
         return response.data;
     } catch (error) {
         console.error('API Error:', error);
-        showError('Failed to fetch data. Make sure the backend API is running on port 8000.');
+        showError('Failed to fetch data. Ensure the backend is running and accessible.');
         throw error;
     }
 }
 
-// Show/Hide functions
-function showDashboard() {
-    hideAllViews();
-    document.getElementById('dashboard-view').style.display = 'block';
-    initializeDashboard();
-}
-
-function showStudents() {
-    hideAllViews();
-    document.getElementById('students-view').style.display = 'block';
-    loadStudents();
-}
-
-function showTopPerformers() {
-    hideAllViews();
-    document.getElementById('topperformers-view').style.display = 'block';
-    loadTopPerformers();
-}
-
-function showAtRisk() {
-    hideAllViews();
-    document.getElementById('atrisk-view').style.display = 'block';
-    loadAtRiskStudents();
-}
-
-function showTrends() {
-    hideAllViews();
-    document.getElementById('trends-view').style.display = 'block';
-    loadTrends();
-}
-
-function showAnalytics() {
-    hideAllViews();
-    document.getElementById('analytics-view').style.display = 'block';
-    loadAnalytics();
+function setActiveNav(button) {
+    document.querySelectorAll('.nav-button').forEach(btn => btn.classList.remove('active'));
+    if (button) button.classList.add('active');
 }
 
 function hideAllViews() {
-    const views = document.querySelectorAll('[id$="-view"]');
-    views.forEach(view => view.style.display = 'none');
+    document.querySelectorAll('[id$="-view"]').forEach(view => view.style.display = 'none');
+}
+
+function showDashboard(button) {
+    hideAllViews();
+    document.getElementById('dashboard-view').style.display = 'block';
+    setActiveNav(button || document.querySelector('.nav-button'));
+    initializeDashboard();
+}
+
+function showStudents(button) {
+    hideAllViews();
+    document.getElementById('students-view').style.display = 'block';
+    setActiveNav(button);
+    loadStudents();
+}
+
+function showTopPerformers(button) {
+    hideAllViews();
+    document.getElementById('topperformers-view').style.display = 'block';
+    setActiveNav(button);
+    loadTopPerformers();
+}
+
+function showAtRisk(button) {
+    hideAllViews();
+    document.getElementById('atrisk-view').style.display = 'block';
+    setActiveNav(button);
+    loadAtRiskStudents();
+}
+
+function showTrends(button) {
+    hideAllViews();
+    document.getElementById('trends-view').style.display = 'block';
+    setActiveNav(button);
+    loadTrends();
+}
+
+function showAnalytics(button) {
+    hideAllViews();
+    document.getElementById('analytics-view').style.display = 'block';
+    setActiveNav(button);
+    loadAnalytics();
 }
 
 function showError(message) {
-    const errorDiv = document.createElement('div');
-    errorDiv.className = 'error';
-    errorDiv.textContent = message;
-    document.getElementById('content').insertBefore(errorDiv, document.getElementById('content').firstChild);
-    setTimeout(() => errorDiv.remove(), 5000);
+    const alert = document.createElement('div');
+    alert.className = 'error';
+    alert.textContent = message;
+    const content = document.getElementById('content');
+    content.prepend(alert);
+    setTimeout(() => alert.remove(), 6000);
 }
 
 function showSuccess(message) {
-    const successDiv = document.createElement('div');
-    successDiv.className = 'success';
-    successDiv.textContent = message;
-    document.getElementById('content').insertBefore(successDiv, document.getElementById('content').firstChild);
-    setTimeout(() => successDiv.remove(), 3000);
+    const alert = document.createElement('div');
+    alert.className = 'success';
+    alert.textContent = message;
+    const content = document.getElementById('content');
+    content.prepend(alert);
+    setTimeout(() => alert.remove(), 4000);
 }
 
-// Initialize Dashboard
 async function initializeDashboard() {
     try {
-        // Load statistics
-        const stats = await apiCall('/statistics');
+        const stats = await apiCall('/dashboard/statistics');
         displayStats(stats);
-        
-        // Load charts
-        await loadScoreTrends();
-        await loadSubjectPerformance();
-        await loadAttendanceChart();
-        await loadPerformanceDistribution();
-        await loadGradeLevelChart();
+        await Promise.all([
+            loadScoreTrends(),
+            loadSubjectPerformance(),
+            loadAttendanceChart(),
+            loadPerformanceDistribution(),
+            loadGradeLevelChart()
+        ]);
     } catch (error) {
-        console.error('Dashboard initialization failed:', error);
+        console.error('Dashboard init failed:', error);
     }
 }
 
 function displayStats(stats) {
-    const container = document.getElementById('stats-container');
-    container.innerHTML = `
+    const totalStudents = stats.total_students ?? 0;
+    const avgScore = Number.isFinite(stats.average_score) ? stats.average_score : 0;
+    const avgGpa = Number.isFinite(stats.average_gpa) ? stats.average_gpa : 0;
+    const avgAttendance = Number.isFinite(stats.average_attendance) ? stats.average_attendance : 0;
+
+    document.getElementById('stats-container').innerHTML = `
         <div class="stat-card">
-            <div class="stat-label">Total Students</div>
-            <div class="stat-value">${stats.students}</div>
+            <div class="stat-label">Students</div>
+            <div class="stat-value">${totalStudents}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Average Score</div>
-            <div class="stat-value">${stats.average_score.toFixed(1)}</div>
+            <div class="stat-label">Avg Score</div>
+            <div class="stat-value">${avgScore.toFixed(1)}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-label">Average GPA</div>
-            <div class="stat-value">${stats.average_gpa.toFixed(2)}</div>
+            <div class="stat-label">Avg GPA</div>
+            <div class="stat-value">${avgGpa.toFixed(2)}</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Avg Attendance</div>
-            <div class="stat-value">${stats.average_attendance.toFixed(1)}%</div>
+            <div class="stat-value">${avgAttendance.toFixed(1)}%</div>
         </div>
     `;
 }
 
-// Chart Functions
 async function loadScoreTrends() {
     try {
-        const trends = await apiCall('/trends/scores');
+        const trends = await apiCall('/performance/trends/monthly');
         const ctx = document.getElementById('scoreTrendChart');
-        
         if (charts.scoreTrend) charts.scoreTrend.destroy();
-        
         charts.scoreTrend = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: trends.map(t => t.month),
+                labels: trends.map(item => `${item.month} ${item.year}`),
                 datasets: [{
                     label: 'Average Score',
-                    data: trends.map(t => t.average_score),
-                    borderColor: '#667eea',
-                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
-                    tension: 0.4,
+                    data: trends.map(item => item.average_score),
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.14)',
+                    tension: 0.35,
                     fill: true,
-                    pointRadius: 6,
-                    pointBackgroundColor: '#667eea',
-                    pointBorderColor: '#fff',
-                    pointBorderWidth: 2
+                    pointRadius: 5,
+                    pointBackgroundColor: '#4f46e5'
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        display: true,
-                        labels: { font: { size: 12 } }
-                    }
-                },
                 scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 100,
-                        title: { display: true, text: 'Score' }
-                    }
+                    y: { beginAtZero: true, max: 100, title: { display: true, text: 'Score' } },
+                    x: { title: { display: true, text: 'Month' } }
                 }
             }
         });
     } catch (error) {
-        console.error('Error loading score trends:', error);
+        showError('Unable to load score trends.');
     }
 }
 
 async function loadSubjectPerformance() {
     try {
-        const subjects = await apiCall('/subjects');
+        const subjects = await apiCall('/analytics/subject-performance');
         const ctx = document.getElementById('subjectChart');
-        
         if (charts.subject) charts.subject.destroy();
-        
         charts.subject = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: subjects.map(s => s.subject_name),
+                labels: subjects.map(item => item.subject_name),
                 datasets: [{
                     label: 'Average Score',
-                    data: subjects.map(s => s.average_score),
-                    backgroundColor: '#667eea',
-                    borderColor: '#764ba2',
+                    data: subjects.map(item => item.average_score),
+                    backgroundColor: '#4f46e5',
+                    borderColor: '#4338ca',
                     borderWidth: 2
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                indexAxis: 'y',
-                plugins: {
-                    legend: { display: true }
-                },
-                scales: {
-                    x: {
-                        beginAtZero: true,
-                        max: 100
-                    }
-                }
+                scales: { y: { beginAtZero: true, max: 100 } }
             }
         });
     } catch (error) {
-        console.error('Error loading subject performance:', error);
+        showError('Unable to load subject performance.');
     }
 }
 
 async function loadAttendanceChart() {
     try {
-        const trends = await apiCall('/trends/attendance');
+        const trends = await apiCall('/analytics/trends/attendance');
         const ctx = document.getElementById('attendanceChart');
-        
         if (charts.attendance) charts.attendance.destroy();
-        
         charts.attendance = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: trends.map(t => t.month),
+                labels: trends.map(item => item.month),
                 datasets: [{
-                    label: 'Average Attendance %',
-                    data: trends.map(t => t.avg_attendance),
-                    borderColor: '#f18f01',
-                    backgroundColor: 'rgba(241, 143, 1, 0.1)',
-                    tension: 0.4,
+                    label: 'Average Attendance',
+                    data: trends.map(item => item.avg_attendance),
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                    tension: 0.35,
                     fill: true,
-                    pointRadius: 5,
-                    pointBackgroundColor: '#f18f01'
+                    pointRadius: 4,
+                    pointBackgroundColor: '#f59e0b'
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 100
-                    }
-                }
+                scales: { y: { beginAtZero: true, max: 100 } }
             }
         });
     } catch (error) {
-        console.error('Error loading attendance chart:', error);
+        showError('Unable to load attendance trends.');
     }
 }
 
 async function loadPerformanceDistribution() {
     try {
-        // This would need a dedicated endpoint - using mock data for now
+        const distribution = await apiCall('/analytics/performance-distribution');
         const ctx = document.getElementById('performanceChart');
-        
         if (charts.performance) charts.performance.destroy();
-        
         charts.performance = new Chart(ctx, {
             type: 'doughnut',
             data: {
-                labels: ['High', 'Medium', 'Low'],
+                labels: ['Excellent', 'Good', 'Average', 'Poor'],
                 datasets: [{
-                    data: [35, 45, 20],
-                    backgroundColor: ['#06A77D', '#FFB703', '#FB5607'],
+                    data: [distribution.excellent_80_100, distribution.good_60_79, distribution.average_40_59, distribution.poor_below_40],
+                    backgroundColor: ['#16a34a', '#facc15', '#3b82f6', '#ef4444'],
                     borderColor: '#fff',
                     borderWidth: 2
                 }]
@@ -268,252 +247,247 @@ async function loadPerformanceDistribution() {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: {
-                    legend: {
-                        position: 'bottom'
-                    }
-                }
+                plugins: { legend: { position: 'bottom' } }
             }
         });
     } catch (error) {
-        console.error('Error loading performance distribution:', error);
+        showError('Unable to load performance distribution.');
     }
 }
 
 async function loadGradeLevelChart() {
     try {
-        const grades = await apiCall('/grade-levels');
+        const grades = await apiCall('/analytics/grade-levels');
         const ctx = document.getElementById('gradeChart');
-        
         if (charts.grade) charts.grade.destroy();
-        
         charts.grade = new Chart(ctx, {
             type: 'bar',
             data: {
-                labels: grades.map(g => `Grade ${g.grade_level}`),
+                labels: grades.map(item => `Grade ${item.grade_level}`),
                 datasets: [{
-                    label: 'Average GPA',
-                    data: grades.map(g => g.avg_gpa),
-                    backgroundColor: '#667eea',
-                    borderColor: '#764ba2',
+                    label: 'Avg Attendance',
+                    data: grades.map(item => item.avg_attendance),
+                    backgroundColor: '#0ea5e9',
+                    borderColor: '#0369a1',
                     borderWidth: 2
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 4
-                    }
-                }
+                scales: { y: { beginAtZero: true, max: 100 } }
             }
         });
     } catch (error) {
-        console.error('Error loading grade level chart:', error);
+        showError('Unable to load grade level chart.');
     }
 }
 
-// Load Students
 async function loadStudents() {
     try {
-        const students = await apiCall('/students?limit=50');
+        const q = document.getElementById('studentSearch').value.trim().toLowerCase();
+        const response = await apiCall('/students?limit=100');
+        const students = response.items || [];
+        studentsCache = students;
+
+        const filtered = q ? students.filter(student =>
+            String(student.student_id).includes(q) ||
+            student.name.toLowerCase().includes(q)
+        ) : students;
+
         const container = document.getElementById('studentsTableContainer');
-        
-        let html = '<table>';
-        html += '<thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Performance</th><th>Avg Score</th><th>GPA</th></tr></thead>';
-        html += '<tbody>';
-        
-        students.students.forEach(student => {
-            const performanceBadge = `<span class="badge badge-${student.performance_category?.toLowerCase() || 'medium'}">${student.performance_category || 'N/A'}</span>`;
+        if (!filtered.length) {
+            container.innerHTML = '<p class="loading">No students found. Try a different search query.</p>';
+            return;
+        }
+
+        let html = '<table><thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Performance</th><th>GPA</th><th>Actions</th></tr></thead><tbody>';
+        filtered.forEach(student => {
+            const category = student.performance_category?.toLowerCase() || 'medium';
             html += `
-                <tr onclick="viewStudentDetail(${student.student_id})">
+                <tr>
                     <td>${student.student_id}</td>
                     <td>${student.name}</td>
-                    <td>${student.grade_level}</td>
-                    <td>${performanceBadge}</td>
-                    <td>${student.avg_score?.toFixed(1) || 'N/A'}</td>
-                    <td>${student.avg_gpa?.toFixed(2) || 'N/A'}</td>
-                </tr>
-            `;
+                    <td>${student.grade_level || 'N/A'}</td>
+                    <td><span class="badge badge-${category}">${student.performance_category || 'Unknown'}</span></td>
+                    <td>${student.gpa_category || 'N/A'}</td>
+                    <td><button class="nav-button button-secondary" onclick="viewStudentDetail(${student.student_id})">Details</button></td>
+                </tr>`;
         });
-        
         html += '</tbody></table>';
         container.innerHTML = html;
     } catch (error) {
-        console.error('Error loading students:', error);
+        showError('Unable to load student directory.');
     }
 }
 
-// Load Top Performers
 async function loadTopPerformers() {
     try {
-        const performers = await apiCall('/top-performers?limit=10');
-        
+        const performers = await apiCall('/analytics/top-performers?limit=10');
         const container = document.getElementById('topPerformersTable');
-        let html = '<table>';
-        html += '<thead><tr><th>Rank</th><th>Name</th><th>Grade</th><th>Avg Score</th><th>GPA</th></tr></thead>';
-        html += '<tbody>';
-        
+        if (!performers.length) {
+            container.innerHTML = '<p class="loading">No top performers available.</p>';
+            return;
+        }
+        let html = '<table><thead><tr><th>Rank</th><th>Name</th><th>Average Score</th></tr></thead><tbody>';
         performers.forEach((student, index) => {
             html += `
                 <tr>
-                    <td>${index + 1}. 🏅</td>
+                    <td>${index + 1}</td>
                     <td>${student.name}</td>
-                    <td>${student.grade_level}</td>
-                    <td>${student.average_score?.toFixed(1) || 'N/A'}</td>
-                    <td>${student.gpa?.toFixed(2) || 'N/A'}</td>
-                </tr>
-            `;
+                    <td>${student.average_score.toFixed(1)}</td>
+                </tr>`;
         });
-        
         html += '</tbody></table>';
         container.innerHTML = html;
     } catch (error) {
-        console.error('Error loading top performers:', error);
+        showError('Unable to load top performers.');
     }
 }
 
-// Load At-Risk Students
 async function loadAtRiskStudents() {
     try {
-        const atRisk = await apiCall('/at-risk-students?limit=20');
-        
+        const atRisk = await apiCall('/analytics/at-risk-students?threshold=40');
         const container = document.getElementById('atRiskTable');
-        let html = '<table>';
-        html += '<thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Avg Score</th><th>Attendance</th><th>Action</th></tr></thead>';
-        html += '<tbody>';
-        
+        if (!atRisk.length) {
+            container.innerHTML = '<p class="loading">No at-risk students at this time.</p>';
+            return;
+        }
+        let html = '<table><thead><tr><th>ID</th><th>Name</th><th>Avg Score</th><th>Attendance</th><th>Risk Level</th><th>Actions</th></tr></thead><tbody>';
         atRisk.forEach(student => {
+            const severity = student.risk_level === 'Critical' ? 'low' : student.risk_level === 'High' ? 'medium' : 'high';
             html += `
                 <tr>
                     <td>${student.student_id}</td>
                     <td>${student.name}</td>
-                    <td>${student.grade_level}</td>
-                    <td><span class="badge badge-low">${student.average_score?.toFixed(1) || 'N/A'}</span></td>
-                    <td>${student.avg_attendance?.toFixed(1) || 'N/A'}%</td>
-                    <td><button onclick="viewStudentDetail(${student.student_id})">View</button></td>
-                </tr>
-            `;
+                    <td>${student.average_score.toFixed(1)}</td>
+                    <td>${student.attendance_rate.toFixed(1)}%</td>
+                    <td><span class="badge badge-${severity}">${student.risk_level}</span></td>
+                    <td><button class="nav-button button-secondary" onclick="viewStudentDetail(${student.student_id})">View</button></td>
+                </tr>`;
         });
-        
         html += '</tbody></table>';
         container.innerHTML = html;
     } catch (error) {
-        console.error('Error loading at-risk students:', error);
+        showError('Unable to load at-risk students.');
     }
 }
 
-// Load Trends
 async function loadTrends() {
     try {
-        const trends = await apiCall('/trends/attendance');
+        const trends = await apiCall('/performance/trends/monthly');
         const ctx = document.getElementById('attendanceTrendChart');
-        
         if (charts.attendanceTrend) charts.attendanceTrend.destroy();
-        
         charts.attendanceTrend = new Chart(ctx, {
             type: 'line',
             data: {
-                labels: trends.map(t => t.month),
-                datasets: [
-                    {
-                        label: 'Average',
-                        data: trends.map(t => t.avg_attendance),
-                        borderColor: '#667eea',
-                        backgroundColor: 'rgba(102, 126, 234, 0.1)'
-                    },
-                    {
-                        label: 'Min-Max Range',
-                        data: trends.map(t => (t.max_attendance + t.min_attendance) / 2),
-                        borderColor: '#f18f01',
-                        backgroundColor: 'rgba(241, 143, 1, 0.1)',
-                        borderDash: [5, 5]
-                    }
-                ]
+                labels: trends.map(item => `${item.month} ${item.year}`),
+                datasets: [{
+                    label: 'Avg Score',
+                    data: trends.map(item => item.average_score),
+                    borderColor: '#4f46e5',
+                    backgroundColor: 'rgba(79, 70, 229, 0.15)',
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#4f46e5'
+                }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                scales: {
-                    y: {
-                        beginAtZero: true,
-                        max: 100
-                    }
-                }
+                scales: { y: { beginAtZero: true, max: 100 } }
             }
         });
     } catch (error) {
-        console.error('Error loading trends:', error);
+        showError('Unable to load trend analysis.');
     }
 }
 
-// Load Analytics
 async function loadAnalytics() {
     try {
-        const grades = await apiCall('/grade-levels');
-        
+        const grades = await apiCall('/analytics/grade-levels');
         const container = document.getElementById('gradeLevelAnalysis');
-        let html = '<table>';
-        html += '<thead><tr><th>Grade Level</th><th>Total Students</th><th>Avg Score</th><th>Avg GPA</th><th>Avg Attendance</th></tr></thead>';
-        html += '<tbody>';
-        
-        grades.forEach(grade => {
+        if (!grades.length) {
+            container.innerHTML = '<p class="loading">No analytics available.</p>';
+            return;
+        }
+        let html = '<table><thead><tr><th>Grade</th><th>Total Students</th><th>Avg Attendance</th><th>Avg Score</th></tr></thead><tbody>';
+        grades.forEach(item => {
             html += `
                 <tr>
-                    <td>Grade ${grade.grade_level}</td>
-                    <td>${grade.total_students}</td>
-                    <td>${grade.avg_score?.toFixed(1) || 'N/A'}</td>
-                    <td>${grade.avg_gpa?.toFixed(2) || 'N/A'}</td>
-                    <td>${grade.avg_attendance?.toFixed(1) || 'N/A'}%</td>
-                </tr>
-            `;
+                    <td>${item.grade_level || 'N/A'}</td>
+                    <td>${item.total_students || 0}</td>
+                    <td>${item.avg_attendance.toFixed(1)}%</td>
+                    <td>${item.avg_score.toFixed(1)}</td>
+                </tr>`;
         });
-        
         html += '</tbody></table>';
         container.innerHTML = html;
     } catch (error) {
-        console.error('Error loading analytics:', error);
+        showError('Unable to load analytics summary.');
     }
 }
 
-// View Student Detail
 async function viewStudentDetail(studentId) {
     try {
         const student = await apiCall(`/students/${studentId}`);
-        
+        const scores = await apiCall(`/students/${studentId}/scores`);
+        const attendance = await apiCall(`/students/${studentId}/attendance`);
+        const content = document.getElementById('detailModalBody');
         let html = `
-            <h3>${student.student.name}</h3>
-            <p><strong>Grade Level:</strong> ${student.student.grade_level}</p>
-            <p><strong>Age:</strong> ${student.student.age}</p>
-            <p><strong>Performance Category:</strong> <span class="badge badge-${student.student.performance_category?.toLowerCase()}">${student.student.performance_category}</span></p>
-            
-            <h4>Subject Scores</h4>
-            <table>
-                <thead><tr><th>Subject</th><th>Average Score</th><th>Assessments</th></tr></thead>
-                <tbody>
-        `;
-        
-        student.scores.forEach(score => {
+            <h3>${student.name}</h3>
+            <p><strong>Grade Level:</strong> ${student.grade_level || 'N/A'}</p>
+            <p><strong>Age:</strong> ${student.age || 'N/A'}</p>
+            <p><strong>Performance:</strong> <span class="badge badge-${(student.performance_category || 'medium').toLowerCase()}">${student.performance_category || 'N/A'}</span></p>
+            <p><strong>GPA Category:</strong> ${student.gpa_category || 'N/A'}</p>
+            <h4>Scores</h4>
+            <div class="table-container"><table><thead><tr><th>Subject ID</th><th>Score</th><th>Date</th></tr></thead><tbody>`;
+        scores.forEach(score => {
             html += `
                 <tr>
-                    <td>${score.subject_name}</td>
-                    <td>${score.average_score}</td>
-                    <td>${score.assessments}</td>
-                </tr>
-            `;
+                    <td>${score.subject_id}</td>
+                    <td>${score.score}</td>
+                    <td>${score.date}</td>
+                </tr>`;
         });
-        
-        html += '</tbody></table>';
-        
-        alert(html.replace(/<[^>]*>/g, '\n'));
+        html += '</tbody></table></div><h4>Attendance</h4><div class="table-container"><table><thead><tr><th>Date</th><th>Rate</th><th>Participation</th><th>Completion</th><th>Library Visits</th></tr></thead><tbody>';
+        attendance.forEach(att => {
+            html += `
+                <tr>
+                    <td>${att.date}</td>
+                    <td>${att.attendance_rate}%</td>
+                    <td>${att.class_participation ?? 'N/A'}</td>
+                    <td>${att.assignment_completion_rate ?? 'N/A'}</td>
+                    <td>${att.library_visits_per_month ?? 'N/A'}</td>
+                </tr>`;
+        });
+        html += '</tbody></table></div>';
+        content.innerHTML = html;
+        openModal();
     } catch (error) {
-        console.error('Error loading student detail:', error);
+        showError('Unable to load student details.');
     }
 }
 
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
+function openModal() {
+    document.getElementById('detailModal').classList.add('open');
+}
+
+function closeModal() {
+    document.getElementById('detailModal').classList.remove('open');
+}
+
+window.onclick = function(event) {
+    const modal = document.getElementById('detailModal');
+    if (event.target === modal) {
+        closeModal();
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('studentSearch').addEventListener('input', () => {
+        loadStudents();
+    });
     showDashboard();
 });

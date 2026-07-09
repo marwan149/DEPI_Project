@@ -16,12 +16,14 @@ from schemas.responses import (
     SubjectPerformanceResponse, PerformanceDistributionResponse
 )
 from routers.auth import get_current_user
+from utils.cache import cached
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
 @router.get("/top-performers", response_model=List[dict], summary="Get top performers")
+@cached(lambda limit, db, current_user: f"analytics:top_performers:limit={limit}")
 async def get_top_performers(
     limit: int = 10,
     db: Session = Depends(get_db),
@@ -57,6 +59,7 @@ async def get_top_performers(
         )
 
 @router.get("/at-risk-students", response_model=List[dict], summary="Get at-risk students")
+@cached(lambda threshold, db, current_user: f"analytics:at_risk_students:threshold={threshold}")
 async def get_at_risk_students(
     threshold: float = 40,
     db: Session = Depends(get_db),
@@ -107,6 +110,7 @@ async def get_at_risk_students(
         )
 
 @router.get("/subject-performance", response_model=List[dict], summary="Get subject statistics")
+@cached(lambda db, current_user: "analytics:subject_performance")
 async def get_subject_performance(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
@@ -257,6 +261,7 @@ async def get_attendance_trends(
         )
 
 @router.get("/trends/scores", response_model=List[dict], summary="Get score trends")
+@cached(lambda db, current_user: "analytics:score_trends")
 async def get_score_trends(
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
