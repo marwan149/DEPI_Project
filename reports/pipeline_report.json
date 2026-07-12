@@ -1,0 +1,92 @@
+{
+  "status": "success",
+  "raw_csv": "data\\raw\\student_bigdata.csv",
+  "processed_csv": "reports\\test_pipeline_output.csv",
+  "db_path": "reports\\test_pipeline.db",
+  "rows_loaded": 10000,
+  "stats": {
+    "students": 10000,
+    "scores": 60210,
+    "attendance": 10035
+  },
+  "analytics": {
+    "clustering": {
+      "Cluster_0": {
+        "size": 2542,
+        "avg_score": 55.0153094676108,
+        "avg_attendance": 79.8038531459867,
+        "avg_study_hours": 12.278914240755311
+      },
+      "Cluster_1": {
+        "size": 2528,
+        "avg_score": 51.00309862869198,
+        "avg_attendance": 92.6368549484213,
+        "avg_study_hours": 22.31882911392405
+      },
+      "Cluster_2": {
+        "size": 2468,
+        "avg_score": 46.95289708265802,
+        "avg_attendance": 89.86389738252187,
+        "avg_study_hours": 11.103322528363046
+      },
+      "Cluster_3": {
+        "size": 2497,
+        "avg_score": 45.896942998264585,
+        "avg_attendance": 77.80535350747925,
+        "avg_study_hours": 22.316379655586704
+      }
+    },
+    "prediction": {
+      "model_accuracy": 1.0,
+      "feature_importance": {
+        "attendance": 0.20452623994076136,
+        "study_hours_per_week": 0.19575424694477106,
+        "class_participation": 0.09476518997687368,
+        "assignment_completion_rate": 0.23545355719989633,
+        "library_visits_per_month": 0.17273741541951038,
+        "extracurricular_activities": 0.09676335051818721
+      },
+      "success_rates": {
+        "high_success": "40",
+        "medium_success": "387",
+        "low_success": "9608"
+      }
+    },
+    "correlation": {
+      "Student_id": 0.003484127135638289,
+      "age": -0.009956306043287469,
+      "grade_level": 0.004962890013602499,
+      "attendance": -0.01000229903207856,
+      "study_hours_per_week": -0.011451077095568548,
+      "class_participation": 0.005350305157397628,
+      "assignment_completion_rate": -0.007768983622718598,
+      "library_visits_per_month": 0.008050870056473694,
+      "extracurricular_activities": -0.0063696278574195495,
+      "average_score": 0.999345098011232,
+      "GPA": 0.9993251818181277,
+      "learning_pattern": -0.2979987557016059
+    }
+  },
+  "application": {
+    "app_title": "Student Performance Dashboard API",
+    "routes": 13,
+    "root_path": "",
+    "frontend": {
+      "index_exists": true,
+      "dashboard_js_exists": true,
+      "frontend_dir_exists": true,
+      "index_served": true,
+      "dashboard_js_served": true
+    },
+    "api": {
+      "health_status": 200,
+      "root_status": 307,
+      "login_status": 200,
+      "dashboard_status": 200,
+      "students_status": 200,
+      "analytics_status": 200,
+      "warehouse_status": 200
+    }
+  },
+  "loaded_at": "2026-07-04T08:07:26.079349"
+}

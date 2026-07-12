@@ -444,8 +444,9 @@ class PerformanceVisualizations:
 
 def main():
     """Main execution function"""
-    db_path = r'D:\Project\database\student_performance.db'
-    output_dir = r'D:\Project\visualizations\charts'
+    from utils.paths import PathManager
+    db_path = str(PathManager.database() / 'student_performance.db')
+    output_dir = str(PathManager.visualizations())
     
     import os
     os.makedirs(output_dir, exist_ok=True)

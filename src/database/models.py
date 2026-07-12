@@ -62,6 +62,8 @@ class Score(Base):
     
     __table_args__ = (
         Index('idx_score_student', 'student_id'),
+        Index('idx_score_subject', 'subject_id'),
+        Index('idx_score_student_subject', 'student_id', 'subject_id'),
         Index('idx_score_date', 'date'),
     )
 
@@ -85,6 +87,7 @@ class Attendance(Base):
     
     __table_args__ = (
         Index('idx_attendance_student', 'student_id'),
+        Index('idx_attendance_student_month', 'student_id', 'month'),
         Index('idx_attendance_date', 'date'),
     )
 
@@ -99,7 +102,13 @@ class PerformanceSummary(Base):
     highest_score = Column(Float)
     lowest_score = Column(Float)
     attendance_rate = Column(Float)
+    month = Column(String(20))
+    year = Column(Integer)
     updated_date = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index('idx_performance_student_month', 'student_id', 'month'),
+    )
 
 class AuditLog(Base):
     """Audit log for tracking changes"""

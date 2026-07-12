@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -12,265 +12,302 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
             min-height: 100vh;
             padding: 20px;
         }
-        
+
         .container {
-            max-width: 1600px;
+            max-width: 1500px;
             margin: 0 auto;
         }
-        
+
         header {
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
-            margin-bottom: 30px;
+            background: rgba(255,255,255,0.98);
+            padding: 28px;
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+            margin-bottom: 28px;
+            backdrop-filter: blur(10px);
         }
-        
+
         h1 {
-            color: #333;
+            color: #1f2937;
             margin-bottom: 10px;
-            font-size: 2.5em;
+            font-size: 2.8rem;
         }
-        
+
         .subtitle {
-            color: #666;
-            font-size: 1.1em;
+            color: #5b6370;
+            font-size: 1rem;
+            line-height: 1.6;
         }
-        
+
         .navigation {
             display: flex;
-            gap: 10px;
-            margin-top: 20px;
             flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
         }
-        
-        button {
-            background: #667eea;
-            color: white;
+
+        .nav-button {
+            background: #4f46e5;
+            color: #fff;
             border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
+            padding: 12px 22px;
+            border-radius: 9999px;
             cursor: pointer;
-            font-size: 1em;
-            transition: all 0.3s;
+            font-size: 0.98rem;
+            font-weight: 600;
+            transition: transform 0.25s ease, background-color 0.25s ease;
+            white-space: nowrap;
         }
-        
-        button:hover {
-            background: #764ba2;
+
+        .nav-button:hover,
+        .nav-button.active {
+            background: #3538c4;
             transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
         }
-        
-        button.active {
-            background: #764ba2;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        
+
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 22px;
+            margin-bottom: 28px;
         }
-        
+
         .stat-card {
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
-            text-align: center;
+            background: rgba(255,255,255,0.95);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.07);
+            border: 1px solid rgba(102, 126, 234, 0.12);
         }
-        
+
         .stat-label {
-            color: #666;
-            font-size: 0.95em;
-            margin-bottom: 10px;
+            color: #7c86a2;
+            font-size: 0.85rem;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            margin-bottom: 12px;
         }
-        
+
         .stat-value {
-            font-size: 2.5em;
-            font-weight: bold;
-            color: #667eea;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: #1d4ed8;
         }
-        
+
         .cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(600px, 1fr));
-            gap: 30px;
-            margin-bottom: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(520px, 1fr));
+            gap: 26px;
+            margin-bottom: 28px;
         }
-        
+
         .card {
-            background: white;
-            padding: 25px;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            background: rgba(255,255,255,0.96);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+            border: 1px solid rgba(255,255,255,0.5);
         }
-        
+
         .card h2 {
-            margin-bottom: 20px;
-            color: #333;
-            font-size: 1.5em;
-            border-bottom: 3px solid #667eea;
-            padding-bottom: 10px;
+            margin-bottom: 18px;
+            color: #111827;
+            font-size: 1.5rem;
+            position: relative;
         }
-        
+
+        .card h2::after {
+            content: '';
+            display: block;
+            width: 70px;
+            height: 3px;
+            background: #4f46e5;
+            margin-top: 12px;
+            border-radius: 9999px;
+        }
+
         .chart-container {
             position: relative;
-            height: 400px;
-            margin-bottom: 20px;
+            min-height: 360px;
+            margin-bottom: 10px;
         }
-        
+
         .table-container {
             overflow-x: auto;
         }
-        
+
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 15px;
+            margin-top: 10px;
+            min-width: 700px;
         }
-        
-        th {
-            background: #667eea;
-            color: white;
-            padding: 12px;
-            text-align: left;
-            font-weight: 600;
-        }
-        
+
+        th,
         td {
-            padding: 12px;
-            border-bottom: 1px solid #eee;
+            padding: 14px 16px;
+            text-align: left;
+            vertical-align: middle;
         }
-        
-        tr:hover {
-            background: #f9f9f9;
+
+        th {
+            background: #4338ca;
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 700;
         }
-        
+
+        td {
+            background: #fafafa;
+            border-bottom: 1px solid #e5e7eb;
+            color: #374151;
+        }
+
+        tr:hover td {
+            background: #eef2ff;
+        }
+
         .badge {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             padding: 6px 12px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            font-weight: 600;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
         }
-        
+
         .badge-high {
-            background: #d4edda;
-            color: #155724;
+            background: #dcfce7;
+            color: #166534;
         }
-        
+
         .badge-medium {
-            background: #fff3cd;
-            color: #856404;
+            background: #fef3c7;
+            color: #92400e;
         }
-        
+
         .badge-low {
-            background: #f8d7da;
-            color: #721c24;
+            background: #fee2e2;
+            color: #991b1b;
         }
-        
+
         .search-container {
-            margin-bottom: 20px;
+            margin-bottom: 18px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
         }
-        
+
         input[type="text"], select {
-            padding: 10px 15px;
-            border: 2px solid #ddd;
-            border-radius: 5px;
-            font-size: 1em;
-            transition: border-color 0.3s;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            font-size: 1rem;
+            width: 100%;
+            max-width: 360px;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
-        
-        input[type="text"]:focus, select:focus {
+
+        input[type="text"]:focus,
+        select:focus {
             outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+            border-color: #4338ca;
+            box-shadow: 0 0 0 4px rgba(67, 56, 202, 0.12);
         }
-        
-        .loading {
-            text-align: center;
-            padding: 40px;
-            color: #666;
+
+        .button-secondary {
+            background: #eef2ff;
+            color: #3730a3;
         }
-        
-        .error {
-            background: #f8d7da;
-            color: #721c24;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            border: 1px solid #f5c6cb;
+
+        .button-secondary:hover {
+            background: #e0e7ff;
         }
-        
-        .success {
-            background: #d4edda;
-            color: #155724;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            border: 1px solid #c3e6cb;
-        }
-        
-        .full-width {
-            grid-column: 1 / -1;
-        }
-        
+
         .modal {
             display: none;
             position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.5);
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
         }
-        
+
+        .modal.open {
+            display: flex;
+        }
+
         .modal-content {
-            background-color: white;
-            margin: 5% auto;
-            padding: 30px;
-            border-radius: 10px;
-            width: 90%;
-            max-width: 800px;
-            max-height: 80vh;
+            background: #ffffff;
+            border-radius: 24px;
+            box-shadow: 0 30px 80px rgba(15, 23, 42, 0.18);
+            width: min(100%, 900px);
+            max-height: 90vh;
             overflow-y: auto;
+            padding: 28px;
+            position: relative;
         }
-        
+
         .close {
-            color: #aaa;
-            float: right;
-            font-size: 28px;
-            font-weight: bold;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.5rem;
+            color: #6b7280;
             cursor: pointer;
         }
-        
+
         .close:hover {
-            color: black;
+            color: #111827;
         }
-        
-        @media (max-width: 768px) {
+
+        .modal h3 {
+            margin-bottom: 8px;
+            font-size: 1.65rem;
+            color: #111827;
+        }
+
+        .modal p {
+            margin-bottom: 12px;
+            color: #4b5563;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 992px) {
             .cards-grid {
                 grid-template-columns: 1fr;
             }
-            
-            h1 {
-                font-size: 1.8em;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                padding: 20px;
             }
-            
-            .stat-value {
-                font-size: 2em;
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .nav-button {
+                padding: 10px 16px;
+                font-size: 0.95rem;
             }
         }
     </style>
@@ -279,114 +316,119 @@
     <div class="container">
         <header>
             <h1>📊 Student Performance Dashboard</h1>
-            <p class="subtitle">Real-time Analytics & Insights</p>
+            <p class="subtitle">Monitor academic progress, attendance, and trends across your student body in one centralized interface.</p>
             <div class="navigation">
-                <button onclick="showDashboard()" class="active">Dashboard</button>
-                <button onclick="showStudents()">Students</button>
-                <button onclick="showTopPerformers()">Top Performers</button>
-                <button onclick="showAtRisk()">At-Risk Students</button>
-                <button onclick="showTrends()">Trends</button>
-                <button onclick="showAnalytics()">Analytics</button>
+                <button class="nav-button active" onclick="showDashboard(this)">Dashboard</button>
+                <button class="nav-button" onclick="showStudents(this)">Students</button>
+                <button class="nav-button" onclick="showTopPerformers(this)">Top Performers</button>
+                <button class="nav-button" onclick="showAtRisk(this)">At-Risk</button>
+                <button class="nav-button" onclick="showTrends(this)">Trends</button>
+                <button class="nav-button" onclick="showAnalytics(this)">Analytics</button>
             </div>
         </header>
-        
+
         <div id="content">
-            <!-- Dashboard View -->
             <div id="dashboard-view" style="display: block;">
                 <div class="stats-grid" id="stats-container"></div>
-                
                 <div class="cards-grid">
                     <div class="card full-width">
-                        <h2>📈 Score Trends</h2>
-                        <div class="chart-container">
-                            <canvas id="scoreTrendChart"></canvas>
+                        <div class="page-title">
+                            <h2>Monthly Score Trend</h2>
+                            <button class="nav-button button-secondary" onclick="loadScoreTrends()">Refresh</button>
                         </div>
+                        <div class="chart-container"><canvas id="scoreTrendChart"></canvas></div>
                     </div>
-                    
                     <div class="card">
-                        <h2>📚 Subject Performance</h2>
-                        <div class="chart-container">
-                            <canvas id="subjectChart"></canvas>
-                        </div>
+                        <h2>Subject Performance</h2>
+                        <div class="chart-container"><canvas id="subjectChart"></canvas></div>
                     </div>
-                    
                     <div class="card">
-                        <h2>✅ Attendance Overview</h2>
-                        <div class="chart-container">
-                            <canvas id="attendanceChart"></canvas>
-                        </div>
+                        <h2>Attendance Overview</h2>
+                        <div class="chart-container"><canvas id="attendanceChart"></canvas></div>
                     </div>
-                    
                     <div class="card">
-                        <h2>🎓 Performance Distribution</h2>
-                        <div class="chart-container">
-                            <canvas id="performanceChart"></canvas>
-                        </div>
+                        <h2>Performance Distribution</h2>
+                        <div class="chart-container"><canvas id="performanceChart"></canvas></div>
                     </div>
-                    
                     <div class="card">
-                        <h2>🏆 Grade Levels</h2>
-                        <div class="chart-container">
-                            <canvas id="gradeChart"></canvas>
-                        </div>
+                        <h2>Grade Level Analysis</h2>
+                        <div class="chart-container"><canvas id="gradeChart"></canvas></div>
                     </div>
                 </div>
             </div>
-            
-            <!-- Students View -->
+
             <div id="students-view" style="display: none;">
                 <div class="card full-width">
-                    <h2>👥 All Students</h2>
-                    <div class="search-container">
-                        <input type="text" id="studentSearch" placeholder="Search by name or ID..." style="width: 100%; padding: 10px;">
+                    <div class="page-title">
+                        <h2>Student Directory</h2>
+                        <div class="actions">
+                            <input type="text" id="studentSearch" placeholder="Search by name or ID..." />
+                            <button class="nav-button button-secondary" onclick="loadStudents()">Refresh</button>
+                        </div>
                     </div>
                     <div class="table-container" id="studentsTableContainer"></div>
                 </div>
             </div>
-            
-            <!-- Top Performers View -->
+
             <div id="topperformers-view" style="display: none;">
                 <div class="card full-width">
-                    <h2>🏅 Top Performers</h2>
-                    <div class="chart-container">
-                        <canvas id="topPerformersChart"></canvas>
+                    <div class="page-title">
+                        <h2>Top Performers</h2>
+                        <button class="nav-button button-secondary" onclick="loadTopPerformers()">Refresh</button>
                     </div>
-                    <div id="topPerformersTable"></div>
+                    <div class="table-container" id="topPerformersTable"></div>
                 </div>
             </div>
-            
-            <!-- At-Risk Students View -->
+
             <div id="atrisk-view" style="display: none;">
                 <div class="card full-width">
-                    <h2>⚠️ Students at Risk</h2>
-                    <div id="atRiskTable"></div>
-                </div>
-            </div>
-            
-            <!-- Trends View -->
-            <div id="trends-view" style="display: none;">
-                <div class="cards-grid">
-                    <div class="card full-width">
-                        <h2>📊 Attendance Trends</h2>
-                        <div class="chart-container">
-                            <canvas id="attendanceTrendChart"></canvas>
-                        </div>
+                    <div class="page-title">
+                        <h2>At-Risk Students</h2>
+                        <button class="nav-button button-secondary" onclick="loadAtRiskStudents()">Refresh</button>
                     </div>
+                    <div class="table-container" id="atRiskTable"></div>
                 </div>
             </div>
-            
-            <!-- Analytics View -->
+
+            <div id="trends-view" style="display: none;">
+                <div class="card full-width">
+                    <div class="page-title">
+                        <h2>Performance & Attendance Trends</h2>
+                        <button class="nav-button button-secondary" onclick="loadTrends()">Refresh</button>
+                    </div>
+                    <div class="chart-container"><canvas id="attendanceTrendChart"></canvas></div>
+                </div>
+            </div>
+
             <div id="analytics-view" style="display: none;">
                 <div class="cards-grid">
                     <div class="card full-width">
-                        <h2>Grade Level Analysis</h2>
+                        <div class="page-title">
+                            <h2>Analytics Summary</h2>
+                            <button class="nav-button button-secondary" onclick="loadAnalytics()">Refresh</button>
+                        </div>
                         <div class="table-container" id="gradeLevelAnalysis"></div>
+                    </div>
+                    <div class="card">
+                        <h2>Data Transformation Summary</h2>
+                        <div class="table-container" id="transformationSummary"></div>
+                    </div>
+                    <div class="card">
+                        <h2>ML & Clustering Insights</h2>
+                        <div class="table-container" id="mlClusteringSummary"></div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    
+
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <div id="detailModalBody"></div>
+        </div>
+    </div>
+
     <script src="dashboard.js"></script>
 </body>
 </html>

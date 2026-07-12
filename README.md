@@ -91,6 +91,25 @@ A complete modernized Student Performance Dashboard system with cutting-edge tec
 | **Visualization** | Plotly, Matplotlib | Latest |
 | **CI/CD** | GitHub Actions | - |
 
+## ⚡ Airflow and ETL
+
+A reusable ETL pipeline now lives in [pipeline/etl.py](pipeline/etl.py) and is exposed through an Airflow DAG at [dags/student_pipeline_dag.py](dags/student_pipeline_dag.py).
+
+### Run the pipeline locally
+
+```bash
+pip install -r requirements.txt
+python -m pipeline.etl
+```
+
+### Run Airflow locally
+
+```bash
+docker compose up -d airflow-webserver airflow-scheduler
+```
+
+Then open http://localhost:8080 with the default credentials `admin/admin`.
+
 ## � Quick Start
 
 ### Prerequisites
@@ -179,44 +198,55 @@ docker-compose logs -f backend
 - `GET /api/v1/performance/engagement-metrics` - Engagement metrics
 - `GET /api/v1/performance/correlation-analysis` - Correlation analysis
 
+#### Warehouse
+- `GET /api/v1/warehouse/overview` - Curated warehouse aggregates for analytics dashboards
+
 ## �📁 Project Structure
 
 ```
-D:\Project\
+Project/
 ├── 📄 main.py                              # Main execution script
 ├── 📄 requirements.txt                     # Python dependencies
-├── 📄 analyze_data.py                      # Data analysis utility
-├── 📁 data/
-│   ├── student_bigdata.csv                 # Original dataset (10,500 records)
-│   └── student_bigdata_processed.csv       # Processed output
-├── 📁 pdfs/                                # Requirements documentation
-│   ├── Chapter_2_Student_Performance_Dashboard.pdf
-│   ├── Project Planning & Management section.pdf
-│   ├── Requirements Gathering.pdf
-│   └── System_Analysis&Design.pdf
-├── 📁 src/
-│   ├── 📁 data_processing/
-│   │   └── preprocessor.py                 # Data cleaning & validation
-│   ├── 📁 database/
-│   │   ├── db_init.py                      # Database schema & initialization
-│   │   └── sql_queries.py                  # 30+ SQL queries & analysis
+├── 📄 README.md                            # Project overview and usage
+├── 📁 data/                                # Data files
+│   ├── raw/
+│   │   └── student_bigdata.csv             # Original dataset
+│   ├── processed/
+│   │   └── student_bigdata_processed.csv   # Processed output
+│   └── backups/                            # Data backups
+├── 📁 src/                                 # Source code
 │   ├── 📁 backend/
-│   │   └── app.py                          # Flask REST API (20+ endpoints)
+│   │   ├── main.py                         # FastAPI application entry point
+│   │   └── config.py                       # Configuration management
+│   ├── 📁 routers/                         # API route handlers
+│   │   ├── auth.py                         # Authentication endpoints
+│   │   ├── students.py                     # Student management
+│   │   ├── analytics.py                    # Analytics endpoints
+│   │   ├── dashboard.py                    # Dashboard endpoints
+│   │   └── performance.py                  # Performance analysis
+│   ├── 📁 database/
+│   │   ├── connection.py                   # SQLAlchemy connection setup
+│   │   ├── db_init.py                      # Database initialization
+│   │   ├── models.py                       # ORM models
+│   │   └── sql_queries.py                  # SQL query utilities
+│   ├── 📁 data_processing/
+│   │   └── preprocessor.py                 # Data ETL pipeline
+│   ├── 📁 utils/
+│   │   └── paths.py                        # Portable path helpers
 │   ├── 📁 frontend/
 │   │   ├── index.html                      # Dashboard UI
-│   │   └── dashboard.js                    # Interactive logic & API calls
-│   └── 📁 visualizations/
-│       └── visualizer.py                   # Chart generation (11 types)
+│   │   └── dashboard.js                    # Frontend logic
+│   └── 📁 analytics/
+│       └── advanced_analytics.py           # ML & statistical analysis
 ├── 📁 database/
-│   └── student_performance.db              # SQLite database
+│   └── student_performance.db              # SQLite database file
 ├── 📁 visualizations/
-│   └── 📁 charts/                          # Generated PNG charts
-│       ├── score_trends.png
-│       ├── attendance_distribution.png
-│       ├── subject_statistics.png
-│       └── ... (8 more charts)
-└── 📁 reports/
-    └── DASHBOARD_REPORT.md                 # Summary report
+│   └── 📁 charts/                          # Generated visualizations
+├── 📁 reports/
+│   └── DASHBOARD_REPORT.md                 # Summary report
+├── 📁 docs/                                # Project documentation
+├── 📁 tests/                               # Test suite
+└── 📁 deployment/                          # Docker and deployment configs
 ```
 
 ## 🚀 Quick Start
@@ -224,7 +254,12 @@ D:\Project\
 ### 1. Install Dependencies
 
 ```bash
-cd D:\Project
+cd Project
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# macOS/Linux
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -244,17 +279,18 @@ This executes:
 ### 3. Start Backend API
 
 ```bash
-python src/backend/app.py
+cd src/backend
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Server runs on: `http://localhost:5000`
+Server runs on: `http://localhost:8000`
 
 ### 4. Open Frontend Dashboard
 
 Open `src/frontend/index.html` in your web browser
 
 ```
-http://localhost/src/frontend/index.html
+file://<project-root>/src/frontend/index.html
 ```
 
 ## 📊 Key Features
@@ -314,27 +350,28 @@ Relationships: Normalized with foreign keys
 ### REST API Endpoints (20+)
 
 **Health & Status**
-- `GET /api/health` - Health check
-- `GET /api/statistics` - Overall statistics
+- `GET /api/v1/health` - Health check
+- `GET /api/v1/dashboard/statistics` - Overall dashboard statistics
 
 **Students**
-- `GET /api/students` - List students (paginated)
-- `GET /api/students/<id>` - Student details
-- `GET /api/search/students?q=name` - Search students
+- `GET /api/v1/students` - List students (paginated)
+- `GET /api/v1/students/{id}` - Student details
+- `GET /api/v1/analytics/search-students?q=name` - Search students
+- `GET /api/v1/students/export/csv` - Export students CSV
 
-**Performance**
-- `GET /api/top-performers` - Top 10 students
-- `GET /api/top-performers/subject/<name>` - Top by subject
-- `GET /api/at-risk-students` - At-risk identification
+**Dashboard**
+- `GET /api/v1/dashboard/recent-activity` - Recent activity
+- `GET /api/v1/dashboard/class-statistics` - Class statistics
 
-**Analysis**
-- `GET /api/trends/scores` - Score trends
-- `GET /api/trends/attendance` - Attendance trends
-- `GET /api/subjects` - Subject statistics
-- `GET /api/grade-levels` - Grade level analysis
-
-**Export**
-- `GET /api/export/students` - CSV export
+**Analytics**
+- `GET /api/v1/analytics/top-performers` - Top performers
+- `GET /api/v1/analytics/top-performers-by-subject/{name}` - Top performers by subject
+- `GET /api/v1/analytics/at-risk-students` - At-risk students
+- `GET /api/v1/analytics/subject-performance` - Subject statistics
+- `GET /api/v1/analytics/performance-distribution` - Performance distribution
+- `GET /api/v1/analytics/trends/scores` - Score trends
+- `GET /api/v1/analytics/trends/attendance` - Attendance trends
+- `GET /api/v1/analytics/grade-levels` - Grade level analysis
 
 ### Frontend Dashboard Features
 
@@ -374,8 +411,8 @@ Relationships: Normalized with foreign keys
 
 ### Backend
 - **Python 3.x** - Core language
-- **Flask** - REST API framework
-- **SQLite** - Relational database
+- **FastAPI** - REST API framework
+- **SQLite / PostgreSQL** - Relational database support
 - **Pandas** - Data processing
 - **Matplotlib & Seaborn** - Static visualizations
 - **SQLAlchemy** - ORM
@@ -398,7 +435,7 @@ Relationships: Normalized with foreign keys
 
 **Request**
 ```bash
-GET /api/top-performers?limit=10
+GET /api/v1/analytics/top-performers?limit=10
 ```
 
 **Response**
@@ -419,7 +456,7 @@ GET /api/top-performers?limit=10
 
 **Request**
 ```bash
-GET /api/at-risk-students?score_threshold=45&attendance_threshold=70
+GET /api/v1/analytics/at-risk-students?threshold=45
 ```
 
 **Response**
@@ -460,7 +497,8 @@ python src/visualizations/visualizer.py
 
 ### Start API Server
 ```bash
-python src/backend/app.py
+cd src/backend
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ## 📊 Sample Queries
@@ -542,8 +580,8 @@ All visualizations are saved to `visualizations/charts/` as high-resolution PNG 
 
 ## 🐛 Troubleshooting
 
-### Issue: "ModuleNotFoundError: No module named 'flask'"
-**Solution**: Install requirements
+### Issue: "ModuleNotFoundError" when starting the backend
+**Solution**: Install dependencies and start the FastAPI backend.
 ```bash
 pip install -r requirements.txt
 ```
@@ -555,14 +593,15 @@ python src/database/db_init.py
 ```
 
 ### Issue: "ConnectionRefusedError" when accessing API
-**Solution**: Start the Flask server
+**Solution**: Start the FastAPI server
 ```bash
-python src/backend/app.py
+cd src/backend
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### Issue: Charts not displaying in dashboard
 **Solution**: 
-1. Ensure API is running on localhost:5000
+1. Ensure API is running on localhost:8000
 2. Check browser console for errors (F12)
 3. Verify CORS is enabled
 
@@ -582,7 +621,7 @@ This project is provided as-is for educational purposes.
 ## 🎉 Credits
 
 - **Data**: Student Performance Dataset (10,500 records)
-- **Technologies**: Python, Flask, SQLite, Chart.js, Matplotlib
+- **Technologies**: Python, FastAPI, SQLite, Chart.js, Matplotlib
 - **Architecture**: Microservices-inspired with modular components
 
 ---

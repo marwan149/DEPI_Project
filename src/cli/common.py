@@ -6,6 +6,24 @@ import sys
 from typing import Optional
 from pathlib import Path
 
+
+def _supports_unicode() -> bool:
+    """Detect whether the current stdout encoding supports Unicode symbols."""
+    encoding = sys.stdout.encoding or sys.getdefaultencoding()
+    try:
+        "▶".encode(encoding)
+        return True
+    except Exception:
+        return False
+
+_UNICODE_OK = _supports_unicode()
+_ARROW = "▶" if _UNICODE_OK else ">"
+_CHECK = "✅" if _UNICODE_OK else "OK"
+_CROSS = "❌" if _UNICODE_OK else "ERROR"
+_WARNING = "⚠️" if _UNICODE_OK else "WARNING"
+_INFO = "ℹ️" if _UNICODE_OK else "INFO"
+
+
 def print_header(title: str, width: int = 70) -> None:
     """Print formatted header"""
     print("\n" + "=" * width)
@@ -14,23 +32,23 @@ def print_header(title: str, width: int = 70) -> None:
 
 def print_step(step_num: int, description: str) -> None:
     """Print step indicator"""
-    print(f"▶ STEP {step_num}: {description}")
+    print(f"{_ARROW} STEP {step_num}: {description}")
 
 def print_success(message: str) -> None:
     """Print success message"""
-    print(f"✅ {message}")
+    print(f"{_CHECK} {message}")
 
 def print_error(message: str) -> None:
     """Print error message"""
-    print(f"❌ {message}", file=sys.stderr)
+    print(f"{_CROSS} {message}", file=sys.stderr)
 
 def print_warning(message: str) -> None:
     """Print warning message"""
-    print(f"⚠️  {message}")
+    print(f"{_WARNING} {message}")
 
 def print_info(message: str) -> None:
     """Print info message"""
-    print(f"ℹ️  {message}")
+    print(f"{_INFO} {message}")
 
 def confirm(prompt: str = "Continue?", default: bool = True) -> bool:
     """Get user confirmation"""

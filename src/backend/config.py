@@ -3,8 +3,11 @@ Configuration settings for the FastAPI application
 """
 
 from pydantic_settings import BaseSettings
-from typing import Optional
 import os
+from pathlib import Path
+
+# Project root directory (resolves to project root from any location)
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 class Settings(BaseSettings):
     """Application configuration"""
@@ -41,12 +44,23 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: list = [
         "http://localhost:3000",
         "http://localhost:8080",
-        "http://localhost:5000",
+        "http://localhost:8000",
         "http://127.0.0.1:3000",
     ]
     
     # Logging
     LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+    
+    # File Paths - Portable paths based on project root
+    DATA_DIR: Path = PROJECT_ROOT / "data"
+    DATABASE_DIR: Path = PROJECT_ROOT / "database"
+    REPORTS_DIR: Path = PROJECT_ROOT / "reports"
+    VISUALIZATIONS_DIR: Path = PROJECT_ROOT / "src" / "visualizations" / "charts"
+    
+    # Database file path
+    DATABASE_FILE: Path = DATABASE_DIR / "student_performance.db"
+    RAW_DATA_FILE: Path = DATA_DIR / "raw" / "student_bigdata.csv"
+    PROCESSED_DATA_FILE: Path = DATA_DIR / "processed" / "student_bigdata_processed.csv"
     
     class Config:
         env_file = ".env"

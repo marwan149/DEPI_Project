@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent / 'src'))
 
+from utils.paths import PathManager
+
 from data_processing.preprocessor import DataPreprocessor
 from database.db_init import StudentDatabase
 from database.sql_queries import SQLQueries
@@ -43,8 +45,8 @@ def step1_preprocess_data():
     logger.info("STEP 1: DATA PREPROCESSING")
     logger.info("="*70)
     
-    csv_path = r'D:\Project\data\student_bigdata.csv'
-    output_path = r'D:\Project\data\student_bigdata_processed.csv'
+    csv_path = str(PathManager.raw_data() / 'student_bigdata.csv')
+    output_path = str(PathManager.processed_data() / 'student_bigdata_processed.csv')
     
     preprocessor = DataPreprocessor(csv_path)
     processed_data = preprocessor.preprocess()
@@ -63,7 +65,7 @@ def step2_initialize_database(processed_csv):
     logger.info("STEP 2: DATABASE INITIALIZATION")
     logger.info("="*70)
     
-    db_path = r'D:\Project\database\student_performance.db'
+    db_path = str(PathManager.database() / 'student_performance.db')
     
     db = StudentDatabase(db_path)
     db.initialize(processed_csv)
@@ -118,7 +120,7 @@ def step4_generate_visualizations(db_path):
     logger.info("STEP 4: GENERATING VISUALIZATIONS")
     logger.info("="*70)
     
-    output_dir = r'D:\Project\visualizations\charts'
+    output_dir = str(PathManager.visualizations())
     
     viz = PerformanceVisualizations(db_path, output_dir)
     results = viz.generate_all_visualizations()
@@ -143,7 +145,7 @@ def step5_generate_report():
     logger.info("STEP 5: GENERATING SUMMARY REPORT")
     logger.info("="*70)
     
-    report_path = r'D:\Project\reports\DASHBOARD_REPORT.md'
+    report_path = str(PathManager.reports() / 'DASHBOARD_REPORT.md')
     
     report = """# Student Performance Dashboard - Summary Report
 
@@ -203,13 +205,13 @@ This dashboard provides comprehensive analytics and insights into student academ
   - At-risk students visualization
 
 ### 5. Backend API
-- **Location**: `src/backend/app.py`
-- **Framework**: Flask
-- **Technology**: REST API with CORS enabled
+- **Location**: `src/backend/main.py`
+- **Framework**: FastAPI
+- **Technology**: Async REST API with CORS enabled
 - **Endpoints**:
   - Health check
   - Statistics
-  - Student management (list, detail)
+  - Student management (CRUD)
   - Top performers queries
   - Trend analysis
   - Subject statistics
@@ -236,7 +238,7 @@ This dashboard provides comprehensive analytics and insights into student academ
 
 ### Backend
 - Python 3.x
-- Flask (REST API)
+- FastAPI (REST API)
 - SQLite (Database)
 - Pandas (Data processing)
 - Matplotlib & Seaborn (Visualization)
@@ -296,7 +298,8 @@ python src/database/db_init.py
 
 ### 3. Start Backend API
 ```bash
-python src/backend/app.py
+cd src/backend
+python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 ### 4. Open Frontend
@@ -317,9 +320,18 @@ D:\\Project\\
 │   └── DASHBOARD_REPORT.md
 ├── src/
 │   ├── backend/
-│   │   └── app.py (Flask API)
+│   │   ├── main.py (FastAPI app)
+│   │   └── config.py
+│   ├── routers/
+│   │   ├── auth.py
+│   │   ├── students.py
+│   │   ├── analytics.py
+│   │   ├── dashboard.py
+│   │   └── performance.py
 │   ├── database/
+│   │   ├── connection.py
 │   │   ├── db_init.py
+│   │   ├── models.py
 │   │   └── sql_queries.py
 │   ├── data_processing/
 │   │   └── preprocessor.py
@@ -456,7 +468,7 @@ def main():
         logger.info("="*70)
         
         logger.info("\n✨ Next Steps:")
-        logger.info("  1. Start Backend API: python src/backend/app.py")
+        logger.info("  1. Start Backend API: cd src/backend && python -m uvicorn main:app --reload --host 0.0.0.0 --port 8000")
         logger.info("  2. Open Dashboard: Open src/frontend/index.html in browser")
         logger.info("  3. View Charts: Check visualizations/charts/ directory")
         logger.info("  4. Read Report: Check reports/DASHBOARD_REPORT.md")

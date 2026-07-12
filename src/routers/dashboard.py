@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 import logging
 
 from database.connection import get_db
-from database.models import Student, Score, Attendance, Subject
+from database.models import Student, Score, Attendance, Subject, PerformanceSummary
 from routers.auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -33,6 +33,7 @@ async def get_statistics(
         
         avg_score = db.query(func.avg(Score.score)).scalar()
         avg_attendance = db.query(func.avg(Attendance.attendance_rate)).scalar()
+        avg_gpa = db.query(func.avg(PerformanceSummary.gpa)).scalar()
         
         return {
             "total_students": student_count or 0,
@@ -41,6 +42,7 @@ async def get_statistics(
             "total_attendance_records": attendance_count or 0,
             "average_score": round(avg_score, 2) if avg_score else 0,
             "average_attendance": round(avg_attendance, 2) if avg_attendance else 0,
+            "average_gpa": round(avg_gpa, 2) if avg_gpa else 0,
             "timestamp": datetime.utcnow().isoformat()
         }
     except Exception as e:
