@@ -48,10 +48,10 @@ class AdvancedAnalytics:
             for cluster in range(4):
                 cluster_data = self.df[self.df['learning_pattern'] == cluster]
                 cluster_analysis[f"Cluster_{cluster}"] = {
-                    "size": len(cluster_data),
-                    "avg_score": cluster_data[features[:-2]].mean().mean(),
-                    "avg_attendance": cluster_data['attendance'].mean(),
-                    "avg_study_hours": cluster_data['study_hours_per_week'].mean()
+                    "size": int(len(cluster_data)),
+                    "avg_score": float(cluster_data[features[:-2]].mean().mean()),
+                    "avg_attendance": float(cluster_data['attendance'].mean()),
+                    "avg_study_hours": float(cluster_data['study_hours_per_week'].mean())
                 }
             
             logger.info("✓ Learning patterns identified")
@@ -82,7 +82,7 @@ class AdvancedAnalytics:
             rf_model.fit(X, y)
             
             # Get feature importance
-            feature_importance = dict(zip(features, rf_model.feature_importances_))
+            feature_importance = {feature: float(value) for feature, value in zip(features, rf_model.feature_importances_)}
             
             # Make predictions
             predictions = rf_model.predict_proba(X)
@@ -93,9 +93,9 @@ class AdvancedAnalytics:
                 "model_accuracy": float(rf_model.score(X, y)),
                 "feature_importance": feature_importance,
                 "success_rates": {
-                    "high_success": np.sum(predictions[:, 1] > 0.7),
-                    "medium_success": np.sum((predictions[:, 1] > 0.4) & (predictions[:, 1] <= 0.7)),
-                    "low_success": np.sum(predictions[:, 1] <= 0.4)
+                    "high_success": int(np.sum(predictions[:, 1] > 0.7)),
+                    "medium_success": int(np.sum((predictions[:, 1] > 0.4) & (predictions[:, 1] <= 0.7))),
+                    "low_success": int(np.sum(predictions[:, 1] <= 0.4))
                 }
             }
         except Exception as e:

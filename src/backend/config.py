@@ -3,7 +3,6 @@ Configuration settings for the FastAPI application
 """
 
 from pydantic_settings import BaseSettings
-from typing import Optional
 import os
 from pathlib import Path
 

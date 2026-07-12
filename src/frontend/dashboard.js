@@ -1,10 +1,39 @@
 ﻿const API_BASE = 'http://localhost:8000/api/v1';
 let charts = {};
 let studentsCache = [];
+let cachedToken = null;
+
+async function authenticateDemoUser() {
+    const credentials = { username: 'demo', password: 'demo' };
+    try {
+        const response = await axios.post(`${API_BASE}/auth/login`, credentials, {
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const token = response?.data?.access_token;
+        if (token) {
+            localStorage.setItem('access_token', token);
+            cachedToken = token;
+            return token;
+        }
+        throw new Error('Authentication response did not return an access token.');
+    } catch (error) {
+        console.error('Authentication failed:', error);
+        throw error;
+    }
+}
+
+async function ensureAuthenticated() {
+    let token = cachedToken || localStorage.getItem('access_token');
+    if (!token) {
+        token = await authenticateDemoUser();
+    }
+    cachedToken = token;
+    return token;
+}
 
 async function apiCall(endpoint, method = 'GET', data = null) {
     try {
-        const token = localStorage.getItem('access_token');
+        const token = await ensureAuthenticated();
         const headers = { 'Content-Type': 'application/json' };
         if (token) {
             headers.Authorization = `Bearer ${token}`;
@@ -18,6 +47,25 @@ async function apiCall(endpoint, method = 'GET', data = null) {
         });
         return response.data;
     } catch (error) {
+        if (error.response && error.response.status === 401) {
+            localStorage.removeItem('access_token');
+            try {
+                const retryToken = await authenticateDemoUser();
+                const headers = {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${retryToken}`
+                };
+                const retryResponse = await axios({
+                    method,
+                    url: `${API_BASE}${endpoint}`,
+                    headers,
+                    data
+                });
+                return retryResponse.data;
+            } catch (retryError) {
+                console.error('Retry authentication failed:', retryError);
+            }
+        }
         console.error('API Error:', error);
         showError('Failed to fetch data. Ensure the backend is running and accessible.');
         throw error;
@@ -405,28 +453,146 @@ async function loadTrends() {
 }
 
 async function loadAnalytics() {
-    try {
-        const grades = await apiCall('/analytics/grade-levels');
-        const container = document.getElementById('gradeLevelAnalysis');
-        if (!grades.length) {
-            container.innerHTML = '<p class="loading">No analytics available.</p>';
-            return;
-        }
-        let html = '<table><thead><tr><th>Grade</th><th>Total Students</th><th>Avg Attendance</th><th>Avg Score</th></tr></thead><tbody>';
-        grades.forEach(item => {
+    const gradePromise = apiCall('/analytics/grade-levels').catch(error => {
+        showError('Unable to load grade-level analytics.');
+        return null;
+    });
+
+    const transformationPromise = apiCall('/analytics/data-transformation').catch(error => {
+        showError('Unable to load data transformation summary.');
+        return null;
+    });
+
+    const mlPromise = apiCall('/analytics/ml-clustering').catch(error => {
+        showError('Unable to load ML & clustering insights.');
+        return null;
+    });
+
+    const [grades, transformation, mlClustering] = await Promise.all([
+        gradePromise,
+        transformationPromise,
+        mlPromise
+    ]);
+
+    if (grades) {
+        renderGradeLevelAnalysis(grades);
+    }
+    if (transformation) {
+        renderTransformationSummary(transformation);
+    }
+    if (mlClustering) {
+        renderMlClusteringSummary(mlClustering);
+    }
+}
+
+function renderGradeLevelAnalysis(grades) {
+    const container = document.getElementById('gradeLevelAnalysis');
+    if (!grades.length) {
+        container.innerHTML = '<p class="loading">No analytics available.</p>';
+        return;
+    }
+    let html = '<table><thead><tr><th>Grade</th><th>Total Students</th><th>Avg Attendance</th><th>Avg Score</th></tr></thead><tbody>';
+    grades.forEach(item => {
+        html += `
+            <tr>
+                <td>${item.grade_level || 'N/A'}</td>
+                <td>${item.total_students || 0}</td>
+                <td>${item.avg_attendance.toFixed(1)}%</td>
+                <td>${item.avg_score.toFixed(1)}</td>
+            </tr>`;
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+}
+
+function renderTransformationSummary(transformation) {
+    const container = document.getElementById('transformationSummary');
+    if (!transformation) {
+        container.innerHTML = '<p class="loading">No transformation info available.</p>';
+        return;
+    }
+
+    const perfCategories = transformation.performance_category_counts || {};
+    const gpaCategories = transformation.gpa_category_counts || {};
+
+    let html = `
+        <div class="table-container">
+            <table>
+                <tbody>
+                    <tr><th>Total Records</th><td>${transformation.total_records}</td></tr>
+                    <tr><th>Total Columns</th><td>${transformation.total_columns}</td></tr>
+                    <tr><th>Missing Values</th><td>${Object.entries(transformation.missing_values || {}).length}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <h3>Performance Category Counts</h3>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Category</th><th>Count</th></tr></thead><tbody>`;
+    Object.entries(perfCategories).forEach(([category, count]) => {
+        html += `<tr><td>${category}</td><td>${count}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+
+    html += `
+        <h3>GPA Category Counts</h3>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Category</th><th>Count</th></tr></thead><tbody>`;
+    Object.entries(gpaCategories).forEach(([category, count]) => {
+        html += `<tr><td>${category}</td><td>${count}</td></tr>`;
+    });
+    html += '</tbody></table></div>';
+
+    container.innerHTML = html;
+}
+
+function renderMlClusteringSummary(result) {
+    const container = document.getElementById('mlClusteringSummary');
+    if (!result) {
+        container.innerHTML = '<p class="loading">No ML insights available.</p>';
+        return;
+    }
+
+    const clusterAnalysis = result.cluster_analysis || {};
+    const predictionSummary = result.prediction_summary || {};
+
+    let html = '<h3>Cluster Analysis</h3>';
+    if (Object.keys(clusterAnalysis).length) {
+        html += '<div class="table-container"><table><thead><tr><th>Cluster</th><th>Size</th><th>Avg Score</th><th>Avg Attendance</th><th>Avg Study Hours</th></tr></thead><tbody>';
+        Object.entries(clusterAnalysis).forEach(([cluster, values]) => {
             html += `
                 <tr>
-                    <td>${item.grade_level || 'N/A'}</td>
-                    <td>${item.total_students || 0}</td>
-                    <td>${item.avg_attendance.toFixed(1)}%</td>
-                    <td>${item.avg_score.toFixed(1)}</td>
+                    <td>${cluster}</td>
+                    <td>${values.size}</td>
+                    <td>${values.avg_score?.toFixed(1) ?? 'N/A'}</td>
+                    <td>${values.avg_attendance?.toFixed(1) ?? 'N/A'}</td>
+                    <td>${values.avg_study_hours?.toFixed(1) ?? 'N/A'}</td>
                 </tr>`;
         });
-        html += '</tbody></table>';
-        container.innerHTML = html;
-    } catch (error) {
-        showError('Unable to load analytics summary.');
+        html += '</tbody></table></div>';
+    } else {
+        html += '<p>No cluster data available.</p>';
     }
+
+    const predictions = predictionSummary.success_rates || {};
+    html += '<h3>Prediction Summary</h3>';
+    html += '<div class="table-container"><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>';
+    html += `<tr><td>Model Accuracy</td><td>${predictionSummary.model_accuracy?.toFixed(2) ?? 'N/A'}</td></tr>`;
+    html += `<tr><td>High Success</td><td>${predictions.high_success ?? 0}</td></tr>`;
+    html += `<tr><td>Medium Success</td><td>${predictions.medium_success ?? 0}</td></tr>`;
+    html += `<tr><td>Low Success</td><td>${predictions.low_success ?? 0}</td></tr>`;
+    html += '</tbody></table></div>';
+
+    if (predictionSummary.feature_importance) {
+        html += '<h4>Feature Importance</h4><div class="table-container"><table><thead><tr><th>Feature</th><th>Importance</th></tr></thead><tbody>';
+        Object.entries(predictionSummary.feature_importance).forEach(([feature, importance]) => {
+            html += `<tr><td>${feature}</td><td>${importance.toFixed(3)}</td></tr>`;
+        });
+        html += '</tbody></table></div>';
+    }
+
+    container.innerHTML = html;
 }
 
 async function viewStudentDetail(studentId) {
@@ -485,7 +651,14 @@ window.onclick = function(event) {
     }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        await ensureAuthenticated();
+    } catch (error) {
+        showError('Unable to authenticate with demo credentials. Please ensure backend is running.');
+        console.error('Startup auth failed:', error);
+    }
+
     document.getElementById('studentSearch').addEventListener('input', () => {
         loadStudents();
     });

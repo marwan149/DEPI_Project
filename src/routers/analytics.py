@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func, and_, desc
 from typing import List
 import logging
+import pandas as pd
 
+from config import settings
+from analytics.advanced_analytics import AdvancedAnalytics
+from data_processing.preprocessor import DataPreprocessor
 from database.connection import get_db
 from database.models import Student, Score, Attendance, Subject
 from schemas.responses import (
@@ -321,6 +325,64 @@ async def get_grade_level_stats(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve grade level statistics"
+        )
+
+@router.get("/data-transformation", response_model=dict, summary="Get data transformation summary")
+async def get_data_transformation_summary(
+    current_user: dict = Depends(get_current_user)
+) -> dict:
+    """Get summary of the preprocessing and transformation pipeline"""
+    try:
+        if settings.PROCESSED_DATA_FILE.exists():
+            df = pd.read_csv(settings.PROCESSED_DATA_FILE)
+        else:
+            preprocessor = DataPreprocessor(str(settings.RAW_DATA_FILE))
+            df = preprocessor.preprocess()
+
+        category_counts = {
+            "performance_category": df['performance_category'].value_counts(dropna=False).to_dict() if 'performance_category' in df.columns else {},
+            "gpa_category": df['gpa_category'].value_counts(dropna=False).to_dict() if 'gpa_category' in df.columns else {}
+        }
+
+        return {
+            "total_records": len(df),
+            "total_columns": len(df.columns),
+            "missing_values": df.isnull().sum().to_dict(),
+            "performance_category_counts": category_counts['performance_category'],
+            "gpa_category_counts": category_counts['gpa_category']
+        }
+    except Exception as e:
+        logger.error(f"Error getting data transformation summary: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve data transformation summary"
+        )
+
+@router.get("/ml-clustering", response_model=dict, summary="Get ML clustering results")
+async def get_ml_clustering(
+    current_user: dict = Depends(get_current_user)
+) -> dict:
+    """Get ML clustering and prediction summary"""
+    try:
+        if settings.PROCESSED_DATA_FILE.exists():
+            df = pd.read_csv(settings.PROCESSED_DATA_FILE)
+        else:
+            preprocessor = DataPreprocessor(str(settings.RAW_DATA_FILE))
+            df = preprocessor.preprocess()
+
+        analytics = AdvancedAnalytics(df)
+        cluster_analysis = analytics.identify_learning_patterns()
+        prediction_summary = analytics.predict_student_success()
+
+        return {
+            "cluster_analysis": cluster_analysis,
+            "prediction_summary": prediction_summary
+        }
+    except Exception as e:
+        logger.error(f"Error getting ML clustering results: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve ML clustering results"
         )
 
 @router.get("/search-students", response_model=List[dict], summary="Search students")

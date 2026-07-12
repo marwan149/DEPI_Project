@@ -401,12 +401,22 @@
             </div>
 
             <div id="analytics-view" style="display: none;">
-                <div class="card full-width">
-                    <div class="page-title">
-                        <h2>Analytics Summary</h2>
-                        <button class="nav-button button-secondary" onclick="loadAnalytics()">Refresh</button>
+                <div class="cards-grid">
+                    <div class="card full-width">
+                        <div class="page-title">
+                            <h2>Analytics Summary</h2>
+                            <button class="nav-button button-secondary" onclick="loadAnalytics()">Refresh</button>
+                        </div>
+                        <div class="table-container" id="gradeLevelAnalysis"></div>
                     </div>
-                    <div class="table-container" id="gradeLevelAnalysis"></div>
+                    <div class="card">
+                        <h2>Data Transformation Summary</h2>
+                        <div class="table-container" id="transformationSummary"></div>
+                    </div>
+                    <div class="card">
+                        <h2>ML & Clustering Insights</h2>
+                        <div class="table-container" id="mlClusteringSummary"></div>
+                    </div>
                 </div>
             </div>
         </div>
