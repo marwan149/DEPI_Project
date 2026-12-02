@@ -5,7 +5,7 @@ Advanced analytics and insights endpoints
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import func, and_, desc
+from sqlalchemy import String, and_, cast, desc, func
 from typing import List
 import logging
 import pandas as pd
@@ -402,7 +402,7 @@ async def search_students(
             Student.performance_category
         ).filter(
             (Student.name.ilike(query_pattern)) | 
-            (Student.student_id.astext == q)
+            (cast(Student.student_id, String) == q)
         ).limit(20).all()
         
         result = []

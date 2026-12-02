@@ -62,8 +62,7 @@ async def get_current_user(token: str | None = Depends(oauth2_scheme)) -> dict:
     )
 
     if not token:
-        logger.warning("No auth token provided; using demo user.")
-        return {"username": "demo"}
+        raise credentials_exception
     
     try:
         payload = jwt.decode(
@@ -74,9 +73,9 @@ async def get_current_user(token: str | None = Depends(oauth2_scheme)) -> dict:
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
-    except JWTError:
-        logger.warning("Invalid auth token provided; falling back to demo user.")
-        return {"username": "demo"}
+    except JWTError as exc:
+        logger.warning("Invalid auth token provided.")
+        raise credentials_exception from exc
 
     return {"username": username}
 

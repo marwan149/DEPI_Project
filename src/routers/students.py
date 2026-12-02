@@ -61,6 +61,66 @@ async def list_students(
             detail="Failed to retrieve students"
         )
 
+@router.get("/export/csv", summary="Export students as CSV")
+async def export_students_csv(
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(get_current_user)
+):
+    """Export all student data as CSV file"""
+    try:
+        settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+        students = db.query(
+            Student.student_id,
+            Student.name,
+            Student.age,
+            Student.grade_level,
+            Student.performance_category,
+            func.avg(Score.score).label('avg_score')
+        ).join(Score, Student.student_id == Score.student_id, isouter=True).group_by(
+            Student.student_id
+        ).all()
+
+        if not students:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="No students found for export"
+            )
+
+        output = StringIO()
+        writer = csv.writer(output)
+        writer.writerow(['student_id', 'name', 'age', 'grade_level', 'performance_category', 'average_score'])
+
+        for student_id, name, age, grade_level, perf_category, avg_score in students:
+            writer.writerow([
+                student_id,
+                name,
+                age,
+                grade_level,
+                perf_category,
+                round(avg_score, 2) if avg_score else 0
+            ])
+
+        export_path = settings.REPORTS_DIR / "students_export.csv"
+        with open(export_path, 'w', newline='') as f:
+            f.write(output.getvalue())
+
+        logger.info(f"Students exported to {export_path}")
+
+        return FileResponse(
+            path=export_path,
+            filename="students.csv",
+            media_type="text/csv"
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error exporting students: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to export students"
+        )
+
 @router.get("/{student_id}", response_model=StudentResponse, summary="Get student by ID")
 async def get_student(
     student_id: int,
@@ -269,69 +329,4 @@ async def get_student_attendance(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve attendance"
-        )
-
-@router.get("/export/csv", summary="Export students as CSV")
-async def export_students_csv(
-    db: Session = Depends(get_db),
-    current_user: dict = Depends(get_current_user)
-):
-    """Export all student data as CSV file"""
-    try:
-        # Ensure reports directory exists
-        settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-        
-        # Query students with their average scores
-        students = db.query(
-            Student.student_id,
-            Student.name,
-            Student.age,
-            Student.grade_level,
-            Student.performance_category,
-            func.avg(Score.score).label('avg_score')
-        ).join(Score, Student.student_id == Score.student_id, isouter=True).group_by(
-            Student.student_id
-        ).all()
-        
-        if not students:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No students found for export"
-            )
-        
-        # Create CSV content
-        output = StringIO()
-        writer = csv.writer(output)
-        
-        # Write header
-        writer.writerow(['student_id', 'name', 'age', 'grade_level', 'performance_category', 'average_score'])
-        
-        # Write data rows
-        for student_id, name, age, grade_level, perf_category, avg_score in students:
-            writer.writerow([
-                student_id,
-                name,
-                age,
-                grade_level,
-                perf_category,
-                round(avg_score, 2) if avg_score else 0
-            ])
-        
-        # Save to file
-        export_path = settings.REPORTS_DIR / "students_export.csv"
-        with open(export_path, 'w', newline='') as f:
-            f.write(output.getvalue())
-        
-        logger.info(f"Students exported to {export_path}")
-        
-        return FileResponse(
-            path=export_path,
-            filename="students.csv",
-            media_type="text/csv"
-        )
-    except Exception as e:
-        logger.error(f"Error exporting students: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to export students"
         )

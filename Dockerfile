@@ -16,8 +16,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY src/ ./src/
+COPY config/ ./config/
 COPY data/ ./data/
-COPY database/ ./database/
 
 # Create necessary directories
 RUN mkdir -p logs reports visualizations/charts

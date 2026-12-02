@@ -40,6 +40,14 @@ def test_get_statistics_requires_auth():
     response = client.get("/api/v1/dashboard/statistics")
     assert response.status_code == 401
 
+def test_get_statistics_rejects_invalid_auth():
+    """Protected endpoints should reject invalid bearer tokens."""
+    response = client.get(
+        "/api/v1/dashboard/statistics",
+        headers={"Authorization": "Bearer not-a-valid-token"},
+    )
+    assert response.status_code == 401
+
 def test_get_statistics_with_auth():
     """Test statistics endpoint with authentication"""
     # First, login
@@ -104,6 +112,31 @@ def test_get_performance_distribution():
     assert "good_60_79" in data
     assert "average_40_59" in data
     assert "poor_below_40" in data
+
+def test_search_students_by_numeric_id():
+    """Numeric student IDs should be searchable with SQLite."""
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "testuser", "password": "testpass"},
+    )
+    headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+
+    response = client.get("/api/v1/analytics/search-students?q=42", headers=headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_export_students_without_records_returns_not_found():
+    """The CSV export route should be matched and preserve its 404 response."""
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={"username": "testuser", "password": "testpass"},
+    )
+    headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+
+    response = client.get("/api/v1/students/export/csv", headers=headers)
+
+    assert response.status_code == 404
 
 
 def test_warehouse_overview_endpoint():
